@@ -2,7 +2,7 @@
  <DockPanel>
   <Border DockPanel.Dock="Top" Background="#20242B" Padding="18,12"><DockPanel>
    <TextBlock Text="HUMANPRO" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="Открыть фото" Command="{Binding OpenCommand}" Padding="18,8" Margin="0,0,10,0" /><Button Content="Сохранить как…" Command="{Binding SaveCommand}" Padding="18,8" /></StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="Отменить" Command="{Binding UndoCommand}" Padding="14,8" Margin="0,0,10,0" /><Button Content="Открыть фото" Command="{Binding OpenCommand}" Padding="18,8" Margin="0,0,10,0" /><Button Content="Сохранить как…" Command="{Binding SaveCommand}" Padding="18,8" /></StackPanel>
   </DockPanel></Border>
   <Border DockPanel.Dock="Bottom" Background="#20242B" Padding="14,9"><TextBlock Text="{Binding Status}" Foreground="#B8C2CE" TextTrimming="CharacterEllipsis" /></Border>
   <Grid Margin="18"><Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /><ColumnDefinition Width="230" /></Grid.ColumnDefinitions>

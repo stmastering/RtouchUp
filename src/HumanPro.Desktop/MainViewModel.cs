@@ -50,7 +50,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public ICommand AutoSkinSmoothingCommand{get;}
  public ICommand UndoCommand{get;}
  public ICommand BeforeAfterCommand{get;}
- private void Undo(){if(_undoStack.Count==0)return;PreviewImage=_undoStack.Pop();Status="Последнее действие отменено.";((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();}
+ private void Undo(){if(_undoStack.Count==0)return;ShowOriginal=false;PreviewImage=_undoStack.Pop();Status="Последнее действие отменено.";((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();}
  private async Task InstallAiModelAsync()
  {
   IsBusy=true;

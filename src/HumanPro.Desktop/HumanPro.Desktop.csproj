@@ -10,7 +10,7 @@
  </Target>
  <!-- Package the pinned ONNX models beside the executable; no first-run installer is needed. -->
  <Target Name="BundleAiModels" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT'">
-  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\build\Bundle-AiModels.ps1&quot; -Destination &quot;$(TargetDir)Models&quot;" />
+  <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\build\Bundle-AiModels.ps1&quot; -Destination &quot;$(TargetDir)Models&quot;" />
  </Target>
  <Target Name="PublishAiModels" AfterTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
   <ItemGroup><BundledAiModel Include="$(TargetDir)Models\*.onnx" /></ItemGroup>

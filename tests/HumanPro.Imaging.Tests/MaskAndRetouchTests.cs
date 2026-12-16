@@ -30,8 +30,11 @@ public sealed class MaskBufferTests
 public sealed class RetouchSettingsTests
 {
     [Fact]
-    public void AcceptsDefaultSettings() =>
-        Assert.Same(RetouchSettings.Default, RetouchSettings.Default.Validate());
+    public void AcceptsDefaultSettings()
+    {
+        var settings = new RetouchSettings();
+        Assert.Same(settings, settings.Validate());
+    }
 
     [Theory]
     [InlineData(-0.01)]

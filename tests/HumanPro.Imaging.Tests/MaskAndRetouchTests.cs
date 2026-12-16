@@ -23,6 +23,21 @@ public sealed class MaskBufferTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new MaskBuffer(width, height, []));
 
     [Fact]
+    public void ReportsInvalidHeightParameter()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new MaskBuffer(1, 0, []));
+        Assert.Equal("height", exception.ParamName);
+    }
+
+    [Fact]
+    public void RetainsTheSuppliedBackingArray()
+    {
+        byte[] values = [10, 20, 30, 40];
+        var mask = new MaskBuffer(2, 2, values);
+        Assert.Same(values, mask.Values);
+    }
+
+    [Fact]
     public void RejectsNullValues() =>
         Assert.Throws<ArgumentNullException>(() => new MaskBuffer(1, 1, null!));
 

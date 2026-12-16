@@ -30,7 +30,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
  private Task OpenAsync()=>OpenFileAsync(null);
- public void OpenDroppedFile(string path)=>_ = OpenFileAsync(path);
+ public void OpenDroppedFile(string path){if(!IsBusy)_ = OpenFileAsync(path);}
  private async Task OpenFileAsync(string? filePath)
  {
   IsBusy=true;
@@ -57,7 +57,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    PreviewImage=result.Bitmap; _currentFile=result.FileName;
    Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
   }
-  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\\n{selectedFile ?? "выбранное изображение"}\\n\\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
+  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\n{selectedFile ?? "выбранное изображение"}\n\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
   finally{IsBusy=false;}
  }
  private async Task SaveAsync()

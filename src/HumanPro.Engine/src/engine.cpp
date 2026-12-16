@@ -56,7 +56,7 @@ extern "C" HP_API int HP_CALL hp_retouch_bgra8(const uint8_t* input,int32_t widt
      double range=std::exp(-(db*db+dg*dg+dr*dr)/(2.0*28.0*28.0));
      double w=spatial[dx+2]*spatial[dy+2]*range;total+=w;for(int c=0;c<3;++c)sums[c]+=src[p+c]*w;}}
    if(total>0)for(int c=0;c<3;++c){double filtered=sums[c]/total;float a=smoothing*coverage;
-    output[center+c]=static_cast<uint8_t>(std::clamp(std::lround(src[center+c]*(1-a)+filtered*a),0l,255l));}
+    output[center+c]=static_cast<uint8_t>(std::clamp(std::lround(output[center+c]*(1-a)+filtered*a),0l,255l));}
   }
  }
  return 0;

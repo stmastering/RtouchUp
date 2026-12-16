@@ -29,6 +29,13 @@ jobs:
         run: dotnet restore HumanPro.sln
       - name: Build .NET solution
         run: dotnet build HumanPro.sln --configuration Release --no-restore
+      - name: Stage native engine for managed integration tests
+        shell: pwsh
+        run: |
+          $testOutput = "tests/HumanPro.Imaging.Tests/bin/Release/net10.0"
+          New-Item -ItemType Directory -Force -Path $testOutput | Out-Null
+          Copy-Item "artifacts/native/bin/Release/HumanPro.Engine.dll" $testOutput -Force
+          if (!(Test-Path (Join-Path $testOutput "HumanPro.Engine.dll"))) { throw "Native DLL staging failed." }
       - name: Run managed tests
         run: dotnet test tests/HumanPro.Imaging.Tests/HumanPro.Imaging.Tests.csproj --configuration Release --no-build --logger "console;verbosity=normal"
       - name: Publish Windows desktop app

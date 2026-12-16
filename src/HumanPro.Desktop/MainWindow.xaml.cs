@@ -4,6 +4,11 @@ namespace HumanPro.Desktop;
 public partial class MainWindow:Window
 {
  public MainWindow(){InitializeComponent();DataContext=new MainViewModel(new NativeImageProcessor());}
+ private void Image_PreviewMouseWheel(object sender,System.Windows.Input.MouseWheelEventArgs e)
+ {
+  ((MainViewModel)DataContext).ChangeZoom(e.Delta);
+  e.Handled=true;
+ }
  private void Window_DragOver(object sender,DragEventArgs e)
  {
   e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;

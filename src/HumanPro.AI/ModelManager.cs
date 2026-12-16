@@ -28,10 +28,14 @@ public sealed class ModelManager
     }
 
     public string GetModelPath(AiModelDescriptor model) => Path.Combine(_rootDirectory, model.FileName);
-    public bool IsInstalled(AiModelDescriptor model)
+    public async Task<bool> IsInstalledAsync(AiModelDescriptor model, CancellationToken cancellationToken = default)
     {
         var path = GetModelPath(model);
-        return File.Exists(path) && new FileInfo(path).Length == model.ExpectedLength;
+        if (!File.Exists(path) || new FileInfo(path).Length != model.ExpectedLength) return false;
+        await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+            128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+        var hash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
+        return CryptographicOperations.FixedTimeEquals(hash, Convert.FromHexString(model.Sha256));
     }
 
     public async Task<string> InstallAsync(AiModelDescriptor model, IProgress<double>? progress = null,

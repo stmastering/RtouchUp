@@ -125,10 +125,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    PreviewImage=result.Bitmap; _currentFile=result.FileName;
    Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
   }
-  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:
-{selectedFile ?? "выбранное изображение"}
-
-{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
+  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\n{selectedFile ?? "выбранное изображение"}\n\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
   finally{IsBusy=false;}
  }
  private async Task SaveAsync()

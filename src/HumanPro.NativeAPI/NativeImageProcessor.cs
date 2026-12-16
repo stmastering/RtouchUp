@@ -30,15 +30,17 @@ public sealed class NativeImageProcessor : IImageProcessor
         {
             outputHandle = GCHandle.Alloc(output, GCHandleType.Pinned);
             var maskPointer = IntPtr.Zero;
+            nuint maskLength = 0;
             if (request.Mask is not null)
             {
                 maskHandle = GCHandle.Alloc(request.Mask.Values, GCHandleType.Pinned);
                 maskPointer = maskHandle.AddrOfPinnedObject();
+                maskLength = (nuint)request.Mask.Values.Length;
             }
 
             var status = NativeMethods.RetouchBgra8(
                 inputHandle.AddrOfPinnedObject(), source.Width, source.Height, source.Stride,
-                maskPointer, (float)request.Settings.SmoothingStrength,
+                maskPointer, maskLength, (float)request.Settings.SmoothingStrength,
                 outputHandle.AddrOfPinnedObject(), (nuint)source.Pixels.Length);
 
             if (status != 0)
@@ -81,7 +83,6 @@ public sealed class NativeImageProcessor : IImageProcessor
     {
         static NativeMethods()
         {
-            // Resolve from the application directory, independent of the current working directory.
             NativeLibrary.SetDllImportResolver(
                 typeof(NativeImageProcessor).Assembly,
                 ResolveEngineLibrary);
@@ -103,13 +104,12 @@ public sealed class NativeImageProcessor : IImageProcessor
                     "Build the Windows desktop project so its CMake target is built and copied beside HumanPro.exe.");
             }
 
-            // Preserve the OS loader's detailed error if a dependent runtime DLL is missing.
             return NativeLibrary.Load(appPath);
         }
 
         [DllImport("HumanPro.Engine.dll", EntryPoint = "hp_retouch_bgra8", CallingConvention = CallingConvention.Cdecl)]
         internal static extern int RetouchBgra8(
-            IntPtr input, int width, int height, int stride, IntPtr mask,
+            IntPtr input, int width, int height, int stride, IntPtr mask, nuint maskLength,
             float smoothingStrength, IntPtr output, nuint bufferLength);
     }
 }

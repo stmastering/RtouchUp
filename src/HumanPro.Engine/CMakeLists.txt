@@ -13,6 +13,8 @@ if(BUILD_TESTING)
  FetchContent_MakeAvailable(googletest)
  add_executable(HumanPro.Engine.Tests tests/engine_tests.cpp)
  target_compile_features(HumanPro.Engine.Tests PRIVATE cxx_std_20)
+ # Keep the test executable beside the engine DLL so Windows can load it during GoogleTest discovery.
+ set_target_properties(HumanPro.Engine.Tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin/$<CONFIG>)
  target_link_libraries(HumanPro.Engine.Tests PRIVATE HumanPro.Engine GTest::gtest_main)
  include(GoogleTest)
  gtest_discover_tests(HumanPro.Engine.Tests)

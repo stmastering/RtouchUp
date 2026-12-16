@@ -1,5 +1,6 @@
 #include "humanpro_engine.h"
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <array>
 #include <limits>
 

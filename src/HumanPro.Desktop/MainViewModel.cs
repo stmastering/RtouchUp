@@ -27,7 +27,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   InstallAiModelCommand=new AsyncRelayCommand(InstallAiModelAsync,()=>!IsBusy);
  }
  public event PropertyChangedEventHandler? PropertyChanged;
- public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
+ public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();}}
  public string Status {get=>_status;private set{_status=value;OnPropertyChanged();}}
  public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}

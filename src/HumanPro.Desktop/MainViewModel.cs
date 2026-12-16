@@ -25,12 +25,13 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   _processor=processor;
   OpenCommand=new AsyncRelayCommand(OpenAsync,()=>!IsBusy);
   SaveCommand=new AsyncRelayCommand(SaveAsync,()=>PreviewImage is not null&&!IsBusy);
-  InstallAiModelCommand=new AsyncRelayCommand(InstallAiModelAsync,()=>!IsBusy);\n  AutoSkinSmoothingCommand=new AsyncRelayCommand(AutoSkinSmoothingAsync,()=>PreviewImage is not null&&!IsBusy);
+  InstallAiModelCommand=new AsyncRelayCommand(InstallAiModelAsync,()=>!IsBusy);
+  AutoSkinSmoothingCommand=new AsyncRelayCommand(AutoSkinSmoothingAsync,()=>PreviewImage is not null&&!IsBusy);
  }
  public event PropertyChangedEventHandler? PropertyChanged;
  public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}}
  public string Status {get=>_status;private set{_status=value;OnPropertyChanged();}}
- public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
+ public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
  public ICommand InstallAiModelCommand{get;}
@@ -124,7 +125,10 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    PreviewImage=result.Bitmap; _currentFile=result.FileName;
    Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
   }
-  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\n{selectedFile ?? "выбранное изображение"}\n\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
+  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:
+{selectedFile ?? "выбранное изображение"}
+
+{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
   finally{IsBusy=false;}
  }
  private async Task SaveAsync()

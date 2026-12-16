@@ -50,10 +50,11 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  }
  private async Task SaveAsync()
  {
-  if(PreviewImage is null)return;
+  var image=PreviewImage;
+  if(image is null)return;
   var dialog=new SaveFileDialog{Title="Сохранить фотографию",FileName=Path.GetFileNameWithoutExtension(_currentFile)+"_HumanPro.jpg",Filter="JPEG|*.jpg;*.jpeg|PNG|*.png|TIFF|*.tif;*.tiff",DefaultExt=".jpg",AddExtension=true};
   if(dialog.ShowDialog()!=true)return;
-  IsBusy=true;Status="Сохранение…";var image=PreviewImage;
+  IsBusy=true;Status="Сохранение…";
   try
   {
    await Task.Run(() => {

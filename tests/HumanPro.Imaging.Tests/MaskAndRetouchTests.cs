@@ -81,3 +81,47 @@ public sealed class RetouchSettingsTests
         Assert.Throws<ArgumentOutOfRangeException>(() => new RetouchSettings(AiStrength: double.NaN).Validate());
     }
 }
+
+
+public sealed class NativeSkinSmoothingTests
+{
+    [Fact]
+    public void SmoothsOnlyPixelsSelectedByMaskAndPreservesAlpha()
+    {
+        const int width = 5, height = 5, stride = width * 4;
+        var pixels = new byte[stride * height];
+        for (var i = 0; i < width * height; i++)
+        {
+            pixels[i * 4] = 100;
+            pixels[i * 4 + 1] = 100;
+            pixels[i * 4 + 2] = 100;
+            pixels[i * 4 + 3] = 255;
+        }
+
+        var center = (2 * width + 2) * 4;
+        pixels[center] = pixels[center + 1] = pixels[center + 2] = 120;
+        var maskValues = new byte[width * height];
+        maskValues[2 * width + 2] = 255;
+
+        var request = new HumanPro.Application.ImageProcessingRequest(
+            new HumanPro.Imaging.PixelBuffer(width, height, stride, pixels),
+            new RetouchSettings(SmoothingStrength: 1),
+            new MaskBuffer(width, height, maskValues));
+        var result = new HumanPro.NativeAPI.NativeImageProcessor().Process(request);
+
+        Assert.InRange(result.Pixels[center], 100, 119);
+        Assert.Equal(100, result.Pixels[0]);
+        Assert.Equal(255, result.Pixels[center + 3]);
+    }
+
+    [Fact]
+    public void RejectsSmoothingWithoutExplicitMask()
+    {
+        var request = new HumanPro.Application.ImageProcessingRequest(
+            new HumanPro.Imaging.PixelBuffer(1, 1, 4, [100, 100, 100, 255]),
+            new RetouchSettings(SmoothingStrength: 0.5));
+
+        Assert.Throws<InvalidOperationException>(
+            () => new HumanPro.NativeAPI.NativeImageProcessor().Process(request));
+    }
+}

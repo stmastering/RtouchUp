@@ -24,7 +24,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private double _panX,_panY;
  private BitmapSource? _maskImage;
  private bool _showMask;
- private readonly Stack<BitmapSource> _undoStack=new();
+ private Stack<BitmapSource> _undoStack=new();
  private string _status="Откройте фотографию, чтобы начать.";
  private string? _currentFile;
  public ObservableCollection<PhotoEntry> Photos { get; } = new();
@@ -63,7 +63,15 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public ICommand UndoCommand{get;}
  public ICommand BeforeAfterCommand{get;}
  public ICommand ToggleMaskCommand{get;}
- private void Undo(){if(_undoStack.Count==0)return;ShowOriginal=false;PreviewImage=_undoStack.Pop();Status="Последнее действие отменено.";((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();}
+ private void Undo()
+ {
+  if(_undoStack.Count==0)return;
+  ShowOriginal=false; ShowMask=false;
+  PreviewImage=_undoStack.Pop();
+  if(SelectedPhoto is { } photo){photo.Image=PreviewImage;photo.Thumbnail=CreateThumbnail(PreviewImage);}
+  Status="Последнее действие отменено.";
+  ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
+ }
  private async Task AutoSkinSmoothingAsync()
  {
   var image=PreviewImage;
@@ -107,7 +115,9 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    for(var i=0;i<processed.Mask.Length;i++){var value=processed.Mask[i];maskBgra[i*4]=value;maskBgra[i*4+1]=value;maskBgra[i*4+2]=value;maskBgra[i*4+3]=255;}
    var maskBitmap=BitmapSource.Create(image.PixelWidth,image.PixelHeight,image.DpiX,image.DpiY,PixelFormats.Bgra32,null,maskBgra,image.PixelWidth*4);maskBitmap.Freeze();
    _maskImage=maskBitmap;OnPropertyChanged(nameof(HasMask));OnPropertyChanged(nameof(DisplayImage));OnPropertyChanged(nameof(MaskButtonText));((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();
-   _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap; ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
+   _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
+   if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);}
+   ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Экспериментальная локальная коррекция мелких цветовых дефектов и мягкое сглаживание применены по маске кожи. Пикселей маски: {processed.FacePixels:N0}. Коррекция тона и кругов под глазами пока не реализована.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
@@ -128,7 +138,9 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     if(dialog.ShowDialog()!=true)return;
     selectedFiles=dialog.FileNames;
    }
-   var validFiles=selectedFiles.Where(IsSupportedImage).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+   var existingPaths=Photos.Select(p=>p.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+   var validFiles=selectedFiles.Where(IsSupportedImage).Select(Path.GetFullPath)
+    .Where(p=>!existingPaths.Contains(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    if(validFiles.Length==0){Status="Не выбраны поддерживаемые изображения.";return;}
    var added=0;
    foreach(var file in validFiles)
@@ -155,12 +167,16 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   var stride=checked(converted.PixelWidth*4); var pixels=new byte[checked(stride*converted.PixelHeight)]; converted.CopyPixels(pixels,stride,0);
   var processed=_processor.Process(new ImageProcessingRequest(new PixelBuffer(converted.PixelWidth,converted.PixelHeight,stride,pixels),new RetouchSettings()));
   var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
-  var thumbnail=new TransformedBitmap(bitmap,new ScaleTransform(Math.Min(1.0,112.0/Math.Max(bitmap.PixelWidth,bitmap.PixelHeight)),Math.Min(1.0,112.0/Math.Max(bitmap.PixelWidth,bitmap.PixelHeight)))); thumbnail.Freeze();
-  return new PhotoEntry(Path.GetFullPath(path),bitmap,thumbnail);
+  return new PhotoEntry(Path.GetFullPath(path),bitmap,CreateThumbnail(bitmap));
+ }
+ private static BitmapSource CreateThumbnail(BitmapSource bitmap)
+ {
+  var scale=Math.Min(1.0,112.0/Math.Max(bitmap.PixelWidth,bitmap.PixelHeight));
+  var thumbnail=new TransformedBitmap(bitmap,new ScaleTransform(scale,scale)); thumbnail.Freeze(); return thumbnail;
  }
  private void ActivatePhoto(PhotoEntry photo)
  {
-  _undoStack.Clear(); _originalImage=photo.Image; _maskImage=null; OnPropertyChanged(nameof(HasMask));
+  _undoStack=photo.UndoStack; _originalImage=photo.OriginalImage; _maskImage=photo.MaskImage; OnPropertyChanged(nameof(HasMask));
   ((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged(); ShowMask=false; ShowOriginal=false;
   ZoomScale=1.0; PanX=0; PanY=0; PreviewImage=photo.Image; _currentFile=photo.FilePath;
   ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
@@ -192,7 +208,20 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  }
  private void OnPropertyChanged([CallerMemberName]string? propertyName=null)=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(propertyName));
 }
-internal sealed record PhotoEntry(string FilePath, BitmapSource Image, BitmapSource Thumbnail)
+internal sealed class PhotoEntry : INotifyPropertyChanged
 {
+ private BitmapSource _image;
+ private BitmapSource _thumbnail;
+ private BitmapSource? _maskImage;
+ public PhotoEntry(string filePath, BitmapSource image, BitmapSource thumbnail)
+ { FilePath=filePath; OriginalImage=image; _image=image; _thumbnail=thumbnail; }
+ public string FilePath { get; }
  public string FileName => Path.GetFileName(FilePath);
+ public BitmapSource OriginalImage { get; }
+ public BitmapSource Image { get=>_image; set { if(ReferenceEquals(_image,value))return; _image=value; OnPropertyChanged(); } }
+ public BitmapSource Thumbnail { get=>_thumbnail; set { if(ReferenceEquals(_thumbnail,value))return; _thumbnail=value; OnPropertyChanged(); } }
+ public BitmapSource? MaskImage { get=>_maskImage; set { if(ReferenceEquals(_maskImage,value))return; _maskImage=value; OnPropertyChanged(); } }
+ public Stack<BitmapSource> UndoStack { get; } = new();
+ public event PropertyChangedEventHandler? PropertyChanged;
+ private void OnPropertyChanged([CallerMemberName]string? name=null)=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(name));
 }

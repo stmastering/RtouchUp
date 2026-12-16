@@ -84,6 +84,15 @@ public sealed class FaceParsingSession : IDisposable
         return mask;
     }
 
+    /// <summary>Detects faces automatically, then builds a full-image skin mask.</summary>
+    public byte[] CreateSkinMask(ReadOnlySpan<byte> rgb, int width, int height,
+        FaceDetectionSession detector, float confidenceThreshold = 0.7f)
+    {
+        ArgumentNullException.ThrowIfNull(detector);
+        var detections = detector.Detect(rgb, width, height, confidenceThreshold);
+        return CreateSkinMask(rgb, width, height, detections.Select(x => x.Region).ToArray());
+    }
+
     private byte[] InferSquareCrop(ReadOnlySpan<byte> rgb, int imageWidth, int imageHeight,
         int left, int top, int side)
     {

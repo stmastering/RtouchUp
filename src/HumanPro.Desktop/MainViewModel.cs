@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -23,23 +24,25 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private double _panX,_panY;
  private BitmapSource? _maskImage;
  private bool _showMask;
- private readonly Stack<BitmapSource> _undoStack=new();
+ private Stack<BitmapSource> _undoStack=new();
  private string _status="Откройте фотографию, чтобы начать.";
  private string? _currentFile;
+ public ObservableCollection<PhotoEntry> Photos { get; } = new();
+ private PhotoEntry? _selectedPhoto;
+ public PhotoEntry? SelectedPhoto { get=>_selectedPhoto; set { if(ReferenceEquals(_selectedPhoto,value))return; _selectedPhoto=value; OnPropertyChanged(); if(value is not null) ActivatePhoto(value); } }
  private bool _isBusy;
  public MainViewModel(IImageProcessor processor)
  {
   _processor=processor;
   OpenCommand=new AsyncRelayCommand(OpenAsync,()=>!IsBusy);
   SaveCommand=new AsyncRelayCommand(SaveAsync,()=>PreviewImage is not null&&!IsBusy);
-  InstallAiModelCommand=new AsyncRelayCommand(InstallAiModelAsync,()=>!IsBusy);
   AutoSkinSmoothingCommand=new AsyncRelayCommand(AutoSkinSmoothingAsync,()=>PreviewImage is not null&&!IsBusy);
   UndoCommand=new AsyncRelayCommand(()=>{Undo();return Task.CompletedTask;},()=>_undoStack.Count>0&&!IsBusy);
   BeforeAfterCommand=new AsyncRelayCommand(()=>{ShowMask=false;ShowOriginal=!ShowOriginal;return Task.CompletedTask;},()=>PreviewImage is not null&&!IsBusy);
   ToggleMaskCommand=new AsyncRelayCommand(()=>{ShowOriginal=false;ShowMask=!ShowMask;return Task.CompletedTask;},()=>HasMask&&!IsBusy);
  }
  public event PropertyChangedEventHandler? PropertyChanged;
- public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();OnPropertyChanged(nameof(DisplayImage));((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)BeforeAfterCommand).NotifyCanExecuteChanged();}}
+ public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();OnPropertyChanged(nameof(DisplayImage));((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)BeforeAfterCommand).NotifyCanExecuteChanged();}}
  public BitmapSource? DisplayImage=>ShowMask?_maskImage:ShowOriginal?_originalImage:PreviewImage;
  public bool HasMask=>_maskImage is not null;
  public string MaskButtonText=>ShowMask?"Показать фото":"Показать маску";
@@ -53,31 +56,22 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public string ZoomLabel=>$"Масштаб: {ZoomScale:P0}";
  public void ChangeZoom(int wheelDelta){ZoomScale=wheelDelta>0?ZoomScale*1.15:ZoomScale/1.15;if(ZoomScale<=1.0){PanX=0;PanY=0;}}
  public string Status {get=>_status;private set{_status=value;OnPropertyChanged();}}
- public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)BeforeAfterCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();}}
+ public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)BeforeAfterCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
- public ICommand InstallAiModelCommand{get;}
  public ICommand AutoSkinSmoothingCommand{get;}
  public ICommand UndoCommand{get;}
  public ICommand BeforeAfterCommand{get;}
  public ICommand ToggleMaskCommand{get;}
- private void Undo(){if(_undoStack.Count==0)return;ShowOriginal=false;PreviewImage=_undoStack.Pop();Status="Последнее действие отменено.";((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();}
- private async Task InstallAiModelAsync()
+ private void Undo()
  {
-  IsBusy=true;
-  try
-  {
-   var models=new[]{ModelManager.UltraFaceRfb320,ModelManager.FaceParsingBiSeNet};
-   foreach(var model in models)
-   {
-    if(await _modelManager.IsInstalledAsync(model)) continue;
-    Status=$"Загрузка {model.DisplayName}…";
-    await _modelManager.InstallAsync(model,new Progress<double>(p=>Status=$"{model.DisplayName}: {p:P0}"));
-   }
-   Status="Обе AI-модели установлены и проверены. Можно запускать маску кожи и сглаживание.";
-  }
-  catch(Exception ex){Status=$"Не удалось установить AI-модели: {ex.Message}";}
-  finally{IsBusy=false;((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}
+  if(_undoStack.Count==0)return;
+  ShowOriginal=false; ShowMask=false;
+  var restored=_undoStack.Pop();
+  PreviewImage=restored;
+  if(SelectedPhoto is { } photo){photo.Image=restored;photo.Thumbnail=CreateThumbnail(restored);}
+  Status="Последнее действие отменено.";
+  ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
  }
  private async Task AutoSkinSmoothingAsync()
  {
@@ -90,7 +84,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var parserPath=_modelManager.GetModelPath(ModelManager.FaceParsingBiSeNet);
    if(!await _modelManager.IsInstalledAsync(ModelManager.UltraFaceRfb320) ||
       !await _modelManager.IsInstalledAsync(ModelManager.FaceParsingBiSeNet))
-    throw new InvalidOperationException("Сначала установите обе AI-модели.");
+    throw new InvalidOperationException("Встроенные AI-модели не найдены или повреждены. Переустановите приложение.");
    var converted=new FormatConvertedBitmap(image,PixelFormats.Bgra32,null,0);
    converted.Freeze();
    var stride=checked(converted.PixelWidth*4);
@@ -122,43 +116,76 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    for(var i=0;i<processed.Mask.Length;i++){var value=processed.Mask[i];maskBgra[i*4]=value;maskBgra[i*4+1]=value;maskBgra[i*4+2]=value;maskBgra[i*4+3]=255;}
    var maskBitmap=BitmapSource.Create(image.PixelWidth,image.PixelHeight,image.DpiX,image.DpiY,PixelFormats.Bgra32,null,maskBgra,image.PixelWidth*4);maskBitmap.Freeze();
    _maskImage=maskBitmap;OnPropertyChanged(nameof(HasMask));OnPropertyChanged(nameof(DisplayImage));OnPropertyChanged(nameof(MaskButtonText));((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();
-   _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap; ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
+   _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
+   if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);}
+   ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Экспериментальная локальная коррекция мелких цветовых дефектов и мягкое сглаживание применены по маске кожи. Пикселей маски: {processed.FacePixels:N0}. Коррекция тона и кругов под глазами пока не реализована.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
   finally{IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}
  }
- private Task OpenAsync()=>OpenFileAsync(null);
- public void OpenDroppedFile(string path){if(!IsBusy)_ = OpenFileAsync(path);}
- private async Task OpenFileAsync(string? filePath)
+ private Task OpenAsync()=>OpenFilesAsync(null);
+ public void OpenDroppedFile(string path){if(!IsBusy)_ = OpenFilesAsync(new[]{path});}
+ public void OpenDroppedFiles(IEnumerable<string> paths){if(!IsBusy)_ = OpenFilesAsync(paths);}
+ private async Task OpenFilesAsync(IEnumerable<string>? paths)
  {
   IsBusy=true;
-  string? selectedFile=filePath;
   try
   {
-   if(string.IsNullOrWhiteSpace(selectedFile))
+   var selectedFiles=paths?.ToArray();
+   if(selectedFiles is null || selectedFiles.Length==0)
    {
-    var dialog=new OpenFileDialog{Title="Открыть фотографию",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Все файлы|*.*"};
+    var dialog=new OpenFileDialog{Title="Добавить фотографии в фотоленту",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp",Multiselect=true};
     if(dialog.ShowDialog()!=true)return;
-    selectedFile=dialog.FileName;
+    selectedFiles=dialog.FileNames;
    }
-
-   Status="Загрузка и передача изображения в C++ Engine…";
-   var result=await Task.Run(() => {
-    var decoder=BitmapDecoder.Create(new Uri(selectedFile!),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
-    var frame=decoder.Frames[0]; var converted=new FormatConvertedBitmap(frame,PixelFormats.Bgra32,null,0); converted.Freeze();
-    var stride=checked(converted.PixelWidth*4); var pixels=new byte[checked(stride*converted.PixelHeight)]; converted.CopyPixels(pixels,stride,0);
-    var request=new ImageProcessingRequest(new PixelBuffer(converted.PixelWidth,converted.PixelHeight,stride,pixels),new RetouchSettings());
-    var processed=_processor.Process(request);
-    var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
-    return (Bitmap:bitmap,FileName:selectedFile!);
-   });
-   _undoStack.Clear(); _originalImage=result.Bitmap; _maskImage=null;OnPropertyChanged(nameof(HasMask));((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();ShowMask=false;ShowOriginal=false; ZoomScale=1.0;PanX=0;PanY=0; PreviewImage=result.Bitmap; _currentFile=result.FileName; ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
-   Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
+   var existingPaths=Photos.Select(p=>p.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+   var validFiles=selectedFiles.Where(IsSupportedImage).Select(Path.GetFullPath)
+    .Where(p=>!existingPaths.Contains(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+   if(validFiles.Length==0){Status=selectedFiles.Any(IsSupportedImage)
+    ? "Эти фотографии уже добавлены в фотоленту."
+    : "Не выбраны поддерживаемые изображения.";return;}
+   var added=0;
+   foreach(var file in validFiles)
+   {
+    try
+    {
+     Status=$"Добавление {Path.GetFileName(file)}…";
+     var entry=await Task.Run(()=>LoadPhoto(file));
+     Photos.Add(entry); added++;
+     if(SelectedPhoto is null) SelectedPhoto=entry;
+    }
+    catch(Exception ex){Status=$"Не удалось открыть {Path.GetFileName(file)}: {ex.Message}";}
+   }
+   if(added>0) Status=$"Добавлено фотографий: {added}. В фотоленте: {Photos.Count}.";
   }
-  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\n{selectedFile ?? "выбранное изображение"}\n\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
+  catch(Exception ex){Status=$"Ошибка открытия фотографий: {ex.Message}";}
   finally{IsBusy=false;}
  }
+ private static bool IsSupportedImage(string path)=>Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".tif" or ".tiff" or ".bmp";
+ private PhotoEntry LoadPhoto(string path)
+ {
+  var decoder=BitmapDecoder.Create(new Uri(Path.GetFullPath(path)),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+  var frame=decoder.Frames[0]; var converted=new FormatConvertedBitmap(frame,PixelFormats.Bgra32,null,0); converted.Freeze();
+  var stride=checked(converted.PixelWidth*4); var pixels=new byte[checked(stride*converted.PixelHeight)]; converted.CopyPixels(pixels,stride,0);
+  var processed=_processor.Process(new ImageProcessingRequest(new PixelBuffer(converted.PixelWidth,converted.PixelHeight,stride,pixels),new RetouchSettings()));
+  var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
+  return new PhotoEntry(Path.GetFullPath(path),bitmap,CreateThumbnail(bitmap));
+ }
+ private static BitmapSource CreateThumbnail(BitmapSource bitmap)
+ {
+  var scale=Math.Min(1.0,112.0/Math.Max(bitmap.PixelWidth,bitmap.PixelHeight));
+  var thumbnail=new TransformedBitmap(bitmap,new ScaleTransform(scale,scale)); thumbnail.Freeze(); return thumbnail;
+ }
+ private void ActivatePhoto(PhotoEntry photo)
+ {
+  _undoStack=photo.UndoStack; _originalImage=photo.OriginalImage; _maskImage=photo.MaskImage; OnPropertyChanged(nameof(HasMask));
+  ((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged(); ShowMask=false; ShowOriginal=false;
+  ZoomScale=1.0; PanX=0; PanY=0; PreviewImage=photo.Image; _currentFile=photo.FilePath;
+  ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
+  Status=$"Открыто: {Path.GetFileName(_currentFile)} — {photo.Image.PixelWidth} × {photo.Image.PixelHeight}.";
+ }
+
  private async Task SaveAsync()
  {
   IsBusy=true;
@@ -183,4 +210,21 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   finally{IsBusy=false;}
  }
  private void OnPropertyChanged([CallerMemberName]string? propertyName=null)=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(propertyName));
+}
+internal sealed class PhotoEntry : INotifyPropertyChanged
+{
+ private BitmapSource _image;
+ private BitmapSource _thumbnail;
+ private BitmapSource? _maskImage;
+ public PhotoEntry(string filePath, BitmapSource image, BitmapSource thumbnail)
+ { FilePath=filePath; OriginalImage=image; _image=image; _thumbnail=thumbnail; }
+ public string FilePath { get; }
+ public string FileName => Path.GetFileName(FilePath);
+ public BitmapSource OriginalImage { get; }
+ public BitmapSource Image { get=>_image; set { if(ReferenceEquals(_image,value))return; _image=value; OnPropertyChanged(); } }
+ public BitmapSource Thumbnail { get=>_thumbnail; set { if(ReferenceEquals(_thumbnail,value))return; _thumbnail=value; OnPropertyChanged(); } }
+ public BitmapSource? MaskImage { get=>_maskImage; set { if(ReferenceEquals(_maskImage,value))return; _maskImage=value; OnPropertyChanged(); } }
+ public Stack<BitmapSource> UndoStack { get; } = new();
+ public event PropertyChangedEventHandler? PropertyChanged;
+ private void OnPropertyChanged([CallerMemberName]string? name=null)=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(name));
 }

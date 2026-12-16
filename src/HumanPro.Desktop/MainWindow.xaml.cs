@@ -39,9 +39,6 @@ public partial class MainWindow:Window
  {
   if(!e.Data.GetDataPresent(DataFormats.FileDrop))return;
   if(e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length==0)return;
-  var file=files[0];
-  var extension=System.IO.Path.GetExtension(file).ToLowerInvariant();
-  if(extension is ".jpg" or ".jpeg" or ".png" or ".tif" or ".tiff" or ".bmp")
-   ((MainViewModel)DataContext).OpenDroppedFile(file);
+  ((MainViewModel)DataContext).OpenDroppedFiles(files);
  }
 }

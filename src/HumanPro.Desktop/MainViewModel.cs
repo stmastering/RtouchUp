@@ -9,10 +9,12 @@ using Microsoft.Win32;
 using HumanPro.Application;
 using HumanPro.Imaging;
 using HumanPro.Retouch;
+using HumanPro.AI;
 namespace HumanPro.Desktop;
 internal sealed class MainViewModel:INotifyPropertyChanged
 {
  private readonly IImageProcessor _processor;
+ private readonly ModelManager _modelManager = new();
  private BitmapSource? _previewImage;
  private string _status="Откройте фотографию, чтобы начать.";
  private string? _currentFile;
@@ -22,6 +24,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   _processor=processor;
   OpenCommand=new AsyncRelayCommand(OpenAsync,()=>!IsBusy);
   SaveCommand=new AsyncRelayCommand(SaveAsync,()=>PreviewImage is not null&&!IsBusy);
+  InstallAiModelCommand=new AsyncRelayCommand(InstallAiModelAsync,()=>!IsBusy);
  }
  public event PropertyChangedEventHandler? PropertyChanged;
  public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
@@ -29,6 +32,20 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
+ public ICommand InstallAiModelCommand{get;}
+ private async Task InstallAiModelAsync()
+ {
+  IsBusy=true;
+  try
+  {
+   Status="Загрузка Face Parsing BiSeNet (50,7 МБ)…";
+   var path=await _modelManager.InstallAsync(ModelManager.FaceParsingBiSeNet,
+    new Progress<double>(p=>Status=$"Загрузка AI-модели: {p:P0}"));
+   Status=$"AI-модель установлена и проверена: {Path.GetFileName(path)}. Следующий шаг — подключить сегментацию к маске.";
+  }
+  catch(Exception ex){Status=$"Не удалось установить AI-модель: {ex.Message}";}
+  finally{IsBusy=false;((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();}
+ }
  private Task OpenAsync()=>OpenFileAsync(null);
  public void OpenDroppedFile(string path){if(!IsBusy)_ = OpenFileAsync(path);}
  private async Task OpenFileAsync(string? filePath)

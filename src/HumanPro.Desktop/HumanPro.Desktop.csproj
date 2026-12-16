@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><EnableWindowsTargeting>true</EnableWindowsTargeting><AssemblyName>HumanPro</AssemblyName><RootNamespace>HumanPro.Desktop</RootNamespace></PropertyGroup>
- <ItemGroup><ProjectReference Include="..\HumanPro.Application\HumanPro.Application.csproj" /><ProjectReference Include="..\HumanPro.Infrastructure\HumanPro.Infrastructure.csproj" /><ProjectReference Include="..\HumanPro.NativeAPI\HumanPro.NativeAPI.csproj" /></ItemGroup>
+ <ItemGroup><ProjectReference Include="..\HumanPro.Application\HumanPro.Application.csproj" /><ProjectReference Include="..\HumanPro.Infrastructure\HumanPro.Infrastructure.csproj" /><ProjectReference Include="..\HumanPro.NativeAPI\HumanPro.NativeAPI.csproj" /><ProjectReference Include="..\HumanPro.AI\HumanPro.AI.csproj" /></ItemGroup>
  <!-- Keep the app's production native build separate from the CI test build. -->
  <PropertyGroup><NativeBuildDirectory>$(MSBuildProjectDirectory)\..\..\artifacts\native-app</NativeBuildDirectory></PropertyGroup>
  <Target Name="BuildNativeEngine" BeforeTargets="Build" Condition="'$(OS)' == 'Windows_NT'">

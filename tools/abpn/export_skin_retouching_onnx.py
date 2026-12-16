@@ -541,7 +541,10 @@ def _strip_module_prefix(state_dict):
 def _load_checkpoint(path: Path):
     if not path.exists():
         raise FileNotFoundError(f"missing checkpoint: {path}")
-    return torch.load(str(path), map_location="cpu")
+    # Checkpoints are pinned to an immutable Hugging Face revision and SHA-256-verified
+    # by Prepare-AbpnModels.ps1. These legacy PyTorch checkpoints require the
+    # full pickle loader (the weights_only default changed in PyTorch 2.6).
+    return torch.load(str(path), map_location="cpu", weights_only=False)
 
 
 def export_generator(model_dir: Path, opset: int) -> Path:

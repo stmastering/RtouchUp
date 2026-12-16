@@ -29,30 +29,35 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
- private async Task OpenAsync()
+ private Task OpenAsync()=>OpenFileAsync(null);
+ public void OpenDroppedFile(string path)=>_ = OpenFileAsync(path);
+ private async Task OpenFileAsync(string? filePath)
  {
   IsBusy=true;
-  string? selectedFile=null;
+  string? selectedFile=filePath;
   try
   {
-   var dialog=new OpenFileDialog{Title="Открыть фотографию",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Все файлы|*.*"};
-   if(dialog.ShowDialog()!=true)return;
-   selectedFile=dialog.FileName;
+   if(string.IsNullOrWhiteSpace(selectedFile))
+   {
+    var dialog=new OpenFileDialog{Title="Открыть фотографию",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Все файлы|*.*"};
+    if(dialog.ShowDialog()!=true)return;
+    selectedFile=dialog.FileName;
+   }
 
    Status="Загрузка и передача изображения в C++ Engine…";
    var result=await Task.Run(() => {
-    var decoder=BitmapDecoder.Create(new Uri(dialog.FileName),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+    var decoder=BitmapDecoder.Create(new Uri(selectedFile!),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
     var frame=decoder.Frames[0]; var converted=new FormatConvertedBitmap(frame,PixelFormats.Bgra32,null,0); converted.Freeze();
     var stride=checked(converted.PixelWidth*4); var pixels=new byte[checked(stride*converted.PixelHeight)]; converted.CopyPixels(pixels,stride,0);
     var request=new ImageProcessingRequest(new PixelBuffer(converted.PixelWidth,converted.PixelHeight,stride,pixels),new RetouchSettings());
     var processed=_processor.Process(request);
     var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
-    return (Bitmap:bitmap,FileName:dialog.FileName);
+    return (Bitmap:bitmap,FileName:selectedFile!);
    });
    PreviewImage=result.Bitmap; _currentFile=result.FileName;
    Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
   }
-  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\\n{_currentFile ?? "выбранное изображение"}\\n\\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
+  catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\\n{selectedFile ?? "выбранное изображение"}\\n\\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
   finally{IsBusy=false;}
  }
  private async Task SaveAsync()

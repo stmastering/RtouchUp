@@ -32,10 +32,12 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private async Task OpenAsync()
  {
   IsBusy=true;
+  string? selectedFile=null;
   try
   {
    var dialog=new OpenFileDialog{Title="Открыть фотографию",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Все файлы|*.*"};
    if(dialog.ShowDialog()!=true)return;
+   selectedFile=dialog.FileName;
 
    Status="Загрузка и передача изображения в C++ Engine…";
    var result=await Task.Run(() => {

@@ -75,3 +75,38 @@ TEST(NativeEngine, RejectsInsufficientBuffer)
     std::array<uint8_t, 4> buffer{};
     EXPECT_NE(hp_process_bgra8(buffer.data(), 1, 1, 4, buffer.data(), 3), 0);
 }
+
+
+TEST(NativeEngine, CleanupCorrectsIsolatedMaskedColorOutlier)
+{
+    constexpr int width=9,height=9,stride=width*4;
+    std::array<uint8_t,width*height*4> input{},output{};
+    std::array<uint8_t,width*height> mask{}; mask.fill(255);
+    for(size_t p=0;p<input.size();p+=4){input[p]=100;input[p+1]=100;input[p+2]=100;input[p+3]=255;}
+    const size_t center=(height/2)*stride+(width/2)*4;
+    input[center+2]=220;
+    EXPECT_EQ(hp_retouch_bgra8(input.data(),width,height,stride,mask.data(),mask.size(),1.0f,0.0f,output.data(),output.size()),0);
+    EXPECT_LT(output[center+2],input[center+2]);
+    EXPECT_NEAR(output[center+2],100,2);
+    EXPECT_EQ(output[center+3],255);
+    EXPECT_EQ(output[0],input[0]);
+}
+
+TEST(NativeEngine, CleanupRespectsMaskAndPreservesRowPadding)
+{
+    constexpr int width=5,height=5,stride=width*4+4;
+    std::array<uint8_t,stride*height> input{},output{};
+    std::array<uint8_t,width*height> mask{};
+    for(int y=0;y<height;++y)for(int x=0;x<width;++x){
+        size_t p=y*stride+x*4;input[p]=90;input[p+1]=90;input[p+2]=90;input[p+3]=255;
+    }
+    for(int y=0;y<height;++y)for(int i=width*4;i<stride;++i)input[y*stride+i]=0xA5;
+    size_t center=2*stride+2*4;input[center+2]=220;mask[2*width+2]=255;
+    EXPECT_EQ(hp_retouch_bgra8(input.data(),width,height,stride,mask.data(),mask.size(),1.0f,0.0f,output.data(),output.size()),0);
+    EXPECT_LT(output[center+2],input[center+2]);
+    EXPECT_EQ(output[center+3],255);
+    for(int y=0;y<height;++y)for(int x=0;x<width;++x)if(x!=2||y!=2){
+        size_t p=y*stride+x*4;EXPECT_EQ(output[p],input[p]);EXPECT_EQ(output[p+1],input[p+1]);EXPECT_EQ(output[p+2],input[p+2]);
+    }
+    for(int y=0;y<height;++y)for(int i=width*4;i<stride;++i)EXPECT_EQ(output[y*stride+i],0xA5);
+}

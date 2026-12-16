@@ -24,7 +24,7 @@ HP_API int HP_CALL hp_process_bgra8(const uint8_t* input,int32_t width,int32_t h
 /// 4 size overflow, 5 short pixel buffer, 6 missing mask for nonzero strength,
 /// 7 invalid strength, 8 short mask buffer.
 HP_API int HP_CALL hp_retouch_bgra8(const uint8_t* input,int32_t width,int32_t height,int32_t stride,
-    const uint8_t* mask,size_t mask_length,float smoothing_strength,uint8_t* output,size_t buffer_length);
+    const uint8_t* mask,size_t mask_length,float cleanup_strength,float smoothing_strength,uint8_t* output,size_t buffer_length);
 #ifdef __cplusplus
 }
 #endif

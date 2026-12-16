@@ -39,7 +39,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public ICommand InstallAiModelCommand{get;}
  public ICommand AutoSkinSmoothingCommand{get;}
  public ICommand UndoCommand{get;}
- private void Undo(){if(_undoStack.Count==0)return;PreviewImage=_undoStack.Pop();Status="Последнее действие отменено.";((RelayCommand)UndoCommand).NotifyCanExecuteChanged();}
+ private void Undo(){if(_undoStack.Count==0)return;PreviewImage=_undoStack.Pop();Status="Последнее действие отменено.";((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();}
  private async Task InstallAiModelAsync()
  {
   IsBusy=true;
@@ -95,7 +95,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    });
    var bitmap=BitmapSource.Create(processed.Output.Width,processed.Output.Height,image.DpiX,image.DpiY,
     PixelFormats.Bgra32,null,processed.Output.Pixels,processed.Output.Stride);
-   bitmap.Freeze(); _undoStack.Push(image); PreviewImage=bitmap; ((RelayCommand)UndoCommand).NotifyCanExecuteChanged();
+   bitmap.Freeze(); _undoStack.Push(image); PreviewImage=bitmap; ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Маска кожи построена и сглаживание применено. Обработано пикселей маски: {processed.FacePixels:N0}. Это экспериментальный этап без удаления дефектов и коррекции тона.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
@@ -126,7 +126,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
     return (Bitmap:bitmap,FileName:selectedFile!);
    });
-   _undoStack.Clear(); PreviewImage=result.Bitmap; _currentFile=result.FileName; ((RelayCommand)UndoCommand).NotifyCanExecuteChanged();
+   _undoStack.Clear(); PreviewImage=result.Bitmap; _currentFile=result.FileName; ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
   }
   catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\n{selectedFile ?? "выбранное изображение"}\n\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}

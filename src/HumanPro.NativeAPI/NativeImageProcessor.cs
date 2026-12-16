@@ -57,7 +57,7 @@ public sealed class NativeImageProcessor : IImageProcessor
         catch (EntryPointNotFoundException ex)
         {
             throw new InvalidOperationException(
-                "HumanPro.Engine.dll does not export the required hp_process_bgra8 entry point.", ex);
+                "HumanPro.Engine.dll does not export the required hp_retouch_bgra8 entry point.", ex);
         }
         catch (BadImageFormatException ex)
         {

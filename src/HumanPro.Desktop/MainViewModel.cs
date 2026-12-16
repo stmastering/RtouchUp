@@ -17,6 +17,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private readonly IImageProcessor _processor;
  private readonly ModelManager _modelManager = new();
  private BitmapSource? _previewImage;
+ private readonly Stack<BitmapSource> _undoStack=new();
  private string _status="Откройте фотографию, чтобы начать.";
  private string? _currentFile;
  private bool _isBusy;
@@ -27,15 +28,18 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   SaveCommand=new AsyncRelayCommand(SaveAsync,()=>PreviewImage is not null&&!IsBusy);
   InstallAiModelCommand=new AsyncRelayCommand(InstallAiModelAsync,()=>!IsBusy);
   AutoSkinSmoothingCommand=new AsyncRelayCommand(AutoSkinSmoothingAsync,()=>PreviewImage is not null&&!IsBusy);
+  UndoCommand=new RelayCommand(Undo,()=>_undoStack.Count>0&&!IsBusy);
  }
  public event PropertyChangedEventHandler? PropertyChanged;
- public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}}
+ public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((RelayCommand)UndoCommand).NotifyCanExecuteChanged();}}
  public string Status {get=>_status;private set{_status=value;OnPropertyChanged();}}
  public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
  public ICommand InstallAiModelCommand{get;}
  public ICommand AutoSkinSmoothingCommand{get;}
+ public ICommand UndoCommand{get;}
+ private void Undo(){if(_undoStack.Count==0)return;PreviewImage=_undoStack.Pop();Status="Последнее действие отменено.";((RelayCommand)UndoCommand).NotifyCanExecuteChanged();}
  private async Task InstallAiModelAsync()
  {
   IsBusy=true;
@@ -91,7 +95,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    });
    var bitmap=BitmapSource.Create(processed.Output.Width,processed.Output.Height,image.DpiX,image.DpiY,
     PixelFormats.Bgra32,null,processed.Output.Pixels,processed.Output.Stride);
-   bitmap.Freeze(); PreviewImage=bitmap;
+   bitmap.Freeze(); _undoStack.Push(image); PreviewImage=bitmap; ((RelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Маска кожи построена и сглаживание применено. Обработано пикселей маски: {processed.FacePixels:N0}. Это экспериментальный этап без удаления дефектов и коррекции тона.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
@@ -122,7 +126,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
     return (Bitmap:bitmap,FileName:selectedFile!);
    });
-   PreviewImage=result.Bitmap; _currentFile=result.FileName;
+   _undoStack.Clear(); PreviewImage=result.Bitmap; _currentFile=result.FileName; ((RelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
   }
   catch(Exception ex){Status=$"Ошибка открытия: {ex.Message}";MessageBox.Show($"Не удалось открыть файл:\n{selectedFile ?? "выбранное изображение"}\n\n{ex.Message}","HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}

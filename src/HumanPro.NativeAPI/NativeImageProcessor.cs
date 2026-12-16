@@ -7,11 +7,23 @@ namespace HumanPro.NativeAPI;
 /// <summary>P/Invoke adapter for the stable C ABI exported by HumanPro.Engine.</summary>
 public sealed class NativeImageProcessor : IImageProcessor
 {
-    public PixelBuffer Process(PixelBuffer source, CancellationToken cancellationToken = default)
+    public PixelBuffer Process(ImageProcessingRequest request, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
+        // The current native engine is intentionally a lossless pass-through.
+        // Never silently accept effect settings or a mask that it cannot apply.
+        if (request.Mask is not null ||
+            request.Settings.CleanupStrength != 0 ||
+            request.Settings.SmoothingStrength != 0 ||
+            request.Settings.AiStrength != 0)
+        {
+            throw new NotSupportedException(
+                "The native engine currently supports pass-through only; masks and retouch effects are not implemented.");
+        }
+
+        var source = request.Source;
         var output = new byte[source.Pixels.Length];
         var inputHandle = GCHandle.Alloc(source.Pixels, GCHandleType.Pinned);
         var outputHandle = default(GCHandle);

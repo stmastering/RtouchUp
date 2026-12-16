@@ -2,9 +2,9 @@ name: Windows CI
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
-  workflow_dispatch:
+concurrency:
+  group: rtouchup-windows-main
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -47,6 +47,15 @@ jobs:
         run: |
           $native = Join-Path (Resolve-Path artifacts/publish) "HumanPro.Engine.dll"
           if (!(Test-Path $native)) { throw "Native engine DLL missing from published application: $native" }
+      - name: Verify bundled AI models
+        shell: pwsh
+        run: |
+          $models = @("face-parsing-bisenet.onnx", "ultraface-rfb-320.onnx")
+          foreach ($model in $models) {
+            $path = Join-Path (Resolve-Path artifacts/publish) "Models/$model"
+            if (!(Test-Path $path)) { throw "Bundled AI model missing: $path" }
+            if ((Get-Item $path).Length -le 0) { throw "Bundled AI model is empty: $path" }
+          }
       - name: Upload Windows application
         uses: actions/upload-artifact@v4
         with:

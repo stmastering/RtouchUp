@@ -34,6 +34,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
  public ICommand InstallAiModelCommand{get;}
+ public ICommand AutoSkinSmoothingCommand{get;}
  private async Task InstallAiModelAsync()
  {
   IsBusy=true;

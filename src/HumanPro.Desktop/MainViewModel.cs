@@ -30,11 +30,13 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public ICommand SaveCommand{get;}
  private async Task OpenAsync()
  {
-  var dialog=new OpenFileDialog{Title="Открыть фотографию",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Все файлы|*.*"};
-  if(dialog.ShowDialog()!=true)return;
-  IsBusy=true; Status="Загрузка и передача изображения в C++ Engine…";
+  IsBusy=true;
   try
   {
+   var dialog=new OpenFileDialog{Title="Открыть фотографию",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Все файлы|*.*"};
+   if(dialog.ShowDialog()!=true)return;
+
+   Status="Загрузка и передача изображения в C++ Engine…";
    var result=await Task.Run(() => {
     var decoder=BitmapDecoder.Create(new Uri(dialog.FileName),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
     var frame=decoder.Frames[0]; var converted=new FormatConvertedBitmap(frame,PixelFormats.Bgra32,null,0); converted.Freeze();
@@ -51,13 +53,18 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  }
  private async Task SaveAsync()
  {
-  var image=PreviewImage;
-  if(image is null)return;
-  var dialog=new SaveFileDialog{Title="Сохранить фотографию",FileName=Path.GetFileNameWithoutExtension(_currentFile)+"_HumanPro.jpg",Filter="JPEG|*.jpg;*.jpeg|PNG|*.png|TIFF|*.tif;*.tiff",DefaultExt=".jpg",AddExtension=true};
-  if(dialog.ShowDialog()!=true)return;
-  IsBusy=true;Status="Сохранение…";
+  IsBusy=true;
   try
   {
+   var image=PreviewImage;
+   if(image is null)return;
+   var defaultName=string.IsNullOrWhiteSpace(_currentFile)
+    ? "Image_HumanPro.jpg"
+    : Path.GetFileNameWithoutExtension(_currentFile)+"_HumanPro.jpg";
+   var dialog=new SaveFileDialog{Title="Сохранить фотографию",FileName=defaultName,Filter="JPEG|*.jpg;*.jpeg|PNG|*.png|TIFF|*.tif;*.tiff",DefaultExt=".jpg",AddExtension=true};
+   if(dialog.ShowDialog()!=true)return;
+
+   Status="Сохранение…";
    await Task.Run(() => {
     BitmapEncoder encoder=Path.GetExtension(dialog.FileName).ToLowerInvariant() switch {".png"=>new PngBitmapEncoder(),".tif" or ".tiff"=>new TiffBitmapEncoder(),_=>new JpegBitmapEncoder{QualityLevel=95}};
     encoder.Frames.Add(BitmapFrame.Create(image)); using var stream=File.Create(dialog.FileName); encoder.Save(stream);

@@ -31,3 +31,37 @@ jobs:
         run: dotnet build HumanPro.sln --configuration Release --no-restore
       - name: Run managed tests
         run: dotnet test tests/HumanPro.Imaging.Tests/HumanPro.Imaging.Tests.csproj --configuration Release --no-build --logger "console;verbosity=normal"
+      - name: Publish Windows desktop app
+        run: dotnet publish src/HumanPro.Desktop/HumanPro.Desktop.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/publish
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: RtouchUp-win-x64
+          path: artifacts/publish/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Launch app and capture desktop screenshot
+        shell: pwsh
+        run: |
+          $exe = Join-Path (Resolve-Path artifacts/publish) "HumanPro.Desktop.exe"
+          if (!(Test-Path $exe)) { throw "Published desktop executable not found: $exe" }
+          $process = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 12
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $bitmap.Save("artifacts/rtouchup-desktop.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+          if ($process.HasExited) { throw "Desktop app exited before screenshot capture (exit code $($process.ExitCode))." }
+          Stop-Process -Id $process.Id -Force
+      - name: Upload desktop screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: RtouchUp-desktop-screenshot
+          path: artifacts/rtouchup-desktop.png
+          if-no-files-found: error
+          retention-days: 14

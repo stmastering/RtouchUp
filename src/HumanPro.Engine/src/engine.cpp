@@ -28,11 +28,16 @@ extern "C" HP_API int HP_CALL hp_process_bgra8(
 
 extern "C" HP_API int HP_CALL hp_retouch_bgra8(
     const uint8_t* input, int32_t width, int32_t height, int32_t stride,
-    const uint8_t* mask, float strength, uint8_t* output, size_t buffer_length) {
+    const uint8_t* mask, size_t mask_length, float strength,
+    uint8_t* output, size_t buffer_length) {
     const int status = validate(input, width, height, stride, output, buffer_length);
     if (status) return status;
     if (!std::isfinite(strength) || strength < 0.0f || strength > 1.0f) return 7;
     if (strength > 0.0f && !mask) return 6;
+    if (mask) {
+        if (static_cast<size_t>(height) > std::numeric_limits<size_t>::max() / static_cast<size_t>(width)) return 4;
+        if (mask_length < static_cast<size_t>(width) * static_cast<size_t>(height)) return 8;
+    }
 
     const size_t bytes = static_cast<size_t>(stride) * height;
     std::memmove(output, input, bytes);

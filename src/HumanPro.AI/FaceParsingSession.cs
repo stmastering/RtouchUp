@@ -17,7 +17,7 @@ public readonly record struct FaceRegion(int X, int Y, int Width, int Height)
 }
 
 /// <summary>Runs the 19-class BiSeNet face parser and returns a byte mask (255 = skin).</summary>
-/// <remarks>The caller must provide detected face rectangles; this class does not detect faces.</remarks>
+/// <remarks>Use the overload accepting FaceDetectionSession for automatic face detection, or supply face rectangles explicitly.</remarks>
 public sealed class FaceParsingSession : IDisposable
 {
     private readonly InferenceSession _session;

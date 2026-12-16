@@ -30,9 +30,7 @@ public sealed class ModelManager
     private readonly string _rootDirectory;
     public ModelManager(string? rootDirectory = null)
     {
-        _rootDirectory = rootDirectory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HumanPro", "Models");
+        _rootDirectory = rootDirectory ?? Path.Combine(AppContext.BaseDirectory, "Models");
     }
 
     public string GetModelPath(AiModelDescriptor model) => Path.Combine(_rootDirectory, model.FileName);

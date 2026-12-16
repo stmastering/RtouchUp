@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.IO;
 using HumanPro.Application;
 using HumanPro.Imaging;
 
@@ -70,6 +71,34 @@ public sealed class NativeImageProcessor : IImageProcessor
 
     private static class NativeMethods
     {
+        static NativeMethods()
+        {
+            // Resolve from the application directory, independent of the current working directory.
+            NativeLibrary.SetDllImportResolver(
+                typeof(NativeImageProcessor).Assembly,
+                ResolveEngineLibrary);
+        }
+
+        private static IntPtr ResolveEngineLibrary(
+            string libraryName,
+            System.Reflection.Assembly assembly,
+            DllImportSearchPath? searchPath)
+        {
+            if (!string.Equals(libraryName, "HumanPro.Engine.dll", StringComparison.OrdinalIgnoreCase))
+                return IntPtr.Zero;
+
+            var appPath = Path.Combine(AppContext.BaseDirectory, "HumanPro.Engine.dll");
+            if (!File.Exists(appPath))
+            {
+                throw new DllNotFoundException(
+                    $"HumanPro.Engine.dll is missing from the application folder: {appPath}. " +
+                    "Build the Windows desktop project so its CMake target is built and copied beside HumanPro.exe.");
+            }
+
+            // Preserve the OS loader's detailed error if a dependent runtime DLL is missing.
+            return NativeLibrary.Load(appPath);
+        }
+
         [DllImport("HumanPro.Engine.dll", EntryPoint = "hp_process_bgra8", CallingConvention = CallingConvention.Cdecl)]
         internal static extern int ProcessBgra8(
             IntPtr input,

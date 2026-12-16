@@ -10,15 +10,22 @@ namespace HumanPro.Masks;
 /// </remarks>
 public sealed class MaskBuffer
 {
- public MaskBuffer(int width, int height, byte[] values)
- {
-  ArgumentNullException.ThrowIfNull(values);
-  if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
-  if (values.Length != checked(width * height)) throw new ArgumentException("A mask must contain exactly width × height values.", nameof(values));
-  Width=width; Height=height; Values=values;
- }
- public int Width { get; }
- public int Height { get; }
- /// <summary>Gets the mutable backing array; the array is not copied by this type.</summary>
- public byte[] Values { get; }
+    public MaskBuffer(int width, int height, byte[] values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
+        if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
+        if (values.Length != checked(width * height))
+            throw new ArgumentException("A mask must contain exactly width × height values.", nameof(values));
+
+        Width = width;
+        Height = height;
+        Values = values;
+    }
+
+    public int Width { get; }
+    public int Height { get; }
+
+    /// <summary>Gets the mutable backing array; the array is not copied by this type.</summary>
+    public byte[] Values { get; }
 }

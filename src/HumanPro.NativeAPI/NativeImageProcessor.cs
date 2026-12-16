@@ -13,9 +13,9 @@ public sealed class NativeImageProcessor : IImageProcessor
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // AI and blemish cleanup remain unavailable; never silently pretend to apply them.
-        if (request.Settings.CleanupStrength != 0 || request.Settings.AiStrength != 0)
-            throw new NotSupportedException("AI retouch and blemish cleanup are not implemented yet.");
+        // AI enhancement remains unavailable; cleanup uses conservative local outlier correction.
+        if (request.Settings.AiStrength != 0)
+            throw new NotSupportedException("AI retouch is not implemented yet.");
 
         if (request.Settings.SmoothingStrength > 0 && request.Mask is null)
             throw new InvalidOperationException("Paint or provide a skin mask before applying skin smoothing.");
@@ -40,7 +40,7 @@ public sealed class NativeImageProcessor : IImageProcessor
 
             var status = NativeMethods.RetouchBgra8(
                 inputHandle.AddrOfPinnedObject(), source.Width, source.Height, source.Stride,
-                maskPointer, maskLength, (float)request.Settings.SmoothingStrength,
+                maskPointer, maskLength, (float)request.Settings.CleanupStrength, (float)request.Settings.SmoothingStrength,
                 outputHandle.AddrOfPinnedObject(), (nuint)source.Pixels.Length);
 
             if (status != 0)

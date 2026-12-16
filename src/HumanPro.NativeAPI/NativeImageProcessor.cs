@@ -45,8 +45,13 @@ public sealed class NativeImageProcessor : IImageProcessor
         }
         catch (DllNotFoundException ex)
         {
+            var loaderDetails = ex.InnerException?.Message;
+            var details = string.IsNullOrWhiteSpace(loaderDetails)
+                ? ex.Message
+                : $"{ex.Message}{Environment.NewLine}Windows loader details: {loaderDetails}";
+
             throw new InvalidOperationException(
-                "HumanPro.Engine.dll was not found. Build the native CMake target first.", ex);
+                $"Could not load HumanPro.Engine.dll.{Environment.NewLine}{details}", ex);
         }
         catch (EntryPointNotFoundException ex)
         {

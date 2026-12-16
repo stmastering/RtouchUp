@@ -8,6 +8,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using HumanPro.Application;
 using HumanPro.Imaging;
+using HumanPro.Retouch;
 namespace HumanPro.Desktop;
 internal sealed class MainViewModel:INotifyPropertyChanged
 {
@@ -41,7 +42,8 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     var decoder=BitmapDecoder.Create(new Uri(dialog.FileName),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
     var frame=decoder.Frames[0]; var converted=new FormatConvertedBitmap(frame,PixelFormats.Bgra32,null,0); converted.Freeze();
     var stride=checked(converted.PixelWidth*4); var pixels=new byte[checked(stride*converted.PixelHeight)]; converted.CopyPixels(pixels,stride,0);
-    var processed=_processor.Process(new PixelBuffer(converted.PixelWidth,converted.PixelHeight,stride,pixels));
+    var request=new ImageProcessingRequest(new PixelBuffer(converted.PixelWidth,converted.PixelHeight,stride,pixels),new RetouchSettings());
+    var processed=_processor.Process(request);
     var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
     return (Bitmap:bitmap,FileName:dialog.FileName);
    });

@@ -13,32 +13,33 @@ public sealed class NativeImageProcessor : IImageProcessor
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // The current native engine is intentionally a lossless pass-through.
-        // Never silently accept effect settings or a mask that it cannot apply.
-        if (request.Mask is not null ||
-            request.Settings.CleanupStrength != 0 ||
-            request.Settings.SmoothingStrength != 0 ||
-            request.Settings.AiStrength != 0)
-        {
-            throw new NotSupportedException(
-                "The native engine currently supports pass-through only; masks and retouch effects are not implemented.");
-        }
+        // AI and blemish cleanup remain unavailable; never silently pretend to apply them.
+        if (request.Settings.CleanupStrength != 0 || request.Settings.AiStrength != 0)
+            throw new NotSupportedException("AI retouch and blemish cleanup are not implemented yet.");
+
+        if (request.Settings.SmoothingStrength > 0 && request.Mask is null)
+            throw new InvalidOperationException("Paint or provide a skin mask before applying skin smoothing.");
 
         var source = request.Source;
         var output = new byte[source.Pixels.Length];
         var inputHandle = GCHandle.Alloc(source.Pixels, GCHandleType.Pinned);
         var outputHandle = default(GCHandle);
+        var maskHandle = default(GCHandle);
 
         try
         {
             outputHandle = GCHandle.Alloc(output, GCHandleType.Pinned);
-            var status = NativeMethods.ProcessBgra8(
-                inputHandle.AddrOfPinnedObject(),
-                source.Width,
-                source.Height,
-                source.Stride,
-                outputHandle.AddrOfPinnedObject(),
-                (nuint)source.Pixels.Length);
+            var maskPointer = IntPtr.Zero;
+            if (request.Mask is not null)
+            {
+                maskHandle = GCHandle.Alloc(request.Mask.Values, GCHandleType.Pinned);
+                maskPointer = maskHandle.AddrOfPinnedObject();
+            }
+
+            var status = NativeMethods.RetouchBgra8(
+                inputHandle.AddrOfPinnedObject(), source.Width, source.Height, source.Stride,
+                maskPointer, (float)request.Settings.SmoothingStrength,
+                outputHandle.AddrOfPinnedObject(), (nuint)source.Pixels.Length);
 
             if (status != 0)
                 throw new InvalidOperationException($"Native image engine failed with status {status}.");
@@ -65,6 +66,8 @@ public sealed class NativeImageProcessor : IImageProcessor
         }
         finally
         {
+            if (maskHandle.IsAllocated)
+                maskHandle.Free();
             if (outputHandle.IsAllocated)
                 outputHandle.Free();
             inputHandle.Free();
@@ -104,13 +107,9 @@ public sealed class NativeImageProcessor : IImageProcessor
             return NativeLibrary.Load(appPath);
         }
 
-        [DllImport("HumanPro.Engine.dll", EntryPoint = "hp_process_bgra8", CallingConvention = CallingConvention.Cdecl)]
-        internal static extern int ProcessBgra8(
-            IntPtr input,
-            int width,
-            int height,
-            int stride,
-            IntPtr output,
-            nuint bufferLength);
+        [DllImport("HumanPro.Engine.dll", EntryPoint = "hp_retouch_bgra8", CallingConvention = CallingConvention.Cdecl)]
+        internal static extern int RetouchBgra8(
+            IntPtr input, int width, int height, int stride, IntPtr mask,
+            float smoothingStrength, IntPtr output, nuint bufferLength);
     }
 }

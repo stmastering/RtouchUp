@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="..\HumanPro.Application\HumanPro.Application.csproj" /><ProjectReference Include="..\HumanPro.Imaging\HumanPro.Imaging.csproj" /></ItemGroup></Project>

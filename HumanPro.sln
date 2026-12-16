@@ -1,0 +1,72 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Domain", "src\HumanPro.Domain\HumanPro.Domain.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Imaging", "src\HumanPro.Imaging\HumanPro.Imaging.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000002}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Masks", "src\HumanPro.Masks\HumanPro.Masks.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000003}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Retouch", "src\HumanPro.Retouch\HumanPro.Retouch.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000004}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.AI", "src\HumanPro.AI\HumanPro.AI.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000005}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Application", "src\HumanPro.Application\HumanPro.Application.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000006}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Infrastructure", "src\HumanPro.Infrastructure\HumanPro.Infrastructure.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000007}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.NativeAPI", "src\HumanPro.NativeAPI\HumanPro.NativeAPI.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000008}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Desktop", "src\HumanPro.Desktop\HumanPro.Desktop.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000009}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HumanPro.Imaging.Tests", "tests\HumanPro.Imaging.Tests\HumanPro.Imaging.Tests.csproj", "{1A7B7B10-0E8A-4E10-A8E5-100000000010}"
+EndProject
+Global
+ GlobalSection(SolutionConfigurationPlatforms) = preSolution
+  Debug|Any CPU = Debug|Any CPU
+  Release|Any CPU = Release|Any CPU
+ EndGlobalSection
+ GlobalSection(ProjectConfigurationPlatforms) = postSolution
+  {1A7B7B10-0E8A-4E10-A8E5-100000000001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000001}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000002}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000003}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000004}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000004}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000004}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000004}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000005}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000005}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000005}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000005}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000007}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000007}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000007}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000007}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000008}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000008}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000008}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000008}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000009}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000009}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000009}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000009}.Release|Any CPU.Build.0 = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000010}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000010}.Debug|Any CPU.Build.0 = Debug|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000010}.Release|Any CPU.ActiveCfg = Release|Any CPU
+  {1A7B7B10-0E8A-4E10-A8E5-100000000010}.Release|Any CPU.Build.0 = Release|Any CPU
+ EndGlobalSection
+EndGlobal

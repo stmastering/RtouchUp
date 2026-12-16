@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><EnableWindowsTargeting>true</EnableWindowsTargeting><AssemblyName>HumanPro</AssemblyName><RootNamespace>HumanPro.Desktop</RootNamespace></PropertyGroup>
+ <ItemGroup><ProjectReference Include="..\HumanPro.Application\HumanPro.Application.csproj" /><ProjectReference Include="..\HumanPro.Infrastructure\HumanPro.Infrastructure.csproj" /><ProjectReference Include="..\HumanPro.NativeAPI\HumanPro.NativeAPI.csproj" /></ItemGroup>
+ <PropertyGroup><NativeBuildDirectory>$(MSBuildProjectDirectory)\..\..\artifacts\native</NativeBuildDirectory></PropertyGroup>
+ <Target Name="BuildNativeEngine" BeforeTargets="Build" Condition="'$(OS)' == 'Windows_NT'">
+  <Exec Command="cmake -S &quot;$(MSBuildProjectDirectory)\..\HumanPro.Engine&quot; -B &quot;$(NativeBuildDirectory)&quot; -A x64 -DBUILD_TESTING=ON" />
+  <Exec Command="cmake --build &quot;$(NativeBuildDirectory)&quot; --config $(Configuration)" />
+  <Copy SourceFiles="$(NativeBuildDirectory)\bin\$(Configuration)\HumanPro.Engine.dll" DestinationFolder="$(TargetDir)" />
+ </Target>
+</Project>

@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="..\HumanPro.Domain\HumanPro.Domain.csproj" /><ProjectReference Include="..\HumanPro.Imaging\HumanPro.Imaging.csproj" /><ProjectReference Include="..\HumanPro.AI\HumanPro.AI.csproj" /><ProjectReference Include="..\HumanPro.Retouch\HumanPro.Retouch.csproj" /></ItemGroup></Project>

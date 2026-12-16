@@ -1,0 +1,69 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Win32;
+using HumanPro.Application;
+using HumanPro.Imaging;
+namespace HumanPro.Desktop;
+internal sealed class MainViewModel:INotifyPropertyChanged
+{
+ private readonly IImageProcessor _processor;
+ private BitmapSource? _previewImage;
+ private string _status="Откройте фотографию, чтобы начать.";
+ private string? _currentFile;
+ private bool _isBusy;
+ public MainViewModel(IImageProcessor processor)
+ {
+  _processor=processor;
+  OpenCommand=new AsyncRelayCommand(OpenAsync,()=>!IsBusy);
+  SaveCommand=new AsyncRelayCommand(SaveAsync,()=>PreviewImage is not null&&!IsBusy);
+ }
+ public event PropertyChangedEventHandler? PropertyChanged;
+ public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
+ public string Status {get=>_status;private set{_status=value;OnPropertyChanged();}}
+ public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();}}
+ public ICommand OpenCommand{get;}
+ public ICommand SaveCommand{get;}
+ private async Task OpenAsync()
+ {
+  var dialog=new OpenFileDialog{Title="Открыть фотографию",Filter="Изображения|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.bmp|Все файлы|*.*"};
+  if(dialog.ShowDialog()!=true)return;
+  IsBusy=true; Status="Загрузка и передача изображения в C++ Engine…";
+  try
+  {
+   var result=await Task.Run(() => {
+    var decoder=BitmapDecoder.Create(new Uri(dialog.FileName),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
+    var frame=decoder.Frames[0]; var converted=new FormatConvertedBitmap(frame,PixelFormats.Bgra32,null,0); converted.Freeze();
+    var stride=checked(converted.PixelWidth*4); var pixels=new byte[checked(stride*converted.PixelHeight)]; converted.CopyPixels(pixels,stride,0);
+    var processed=_processor.Process(new PixelBuffer(converted.PixelWidth,converted.PixelHeight,stride,pixels));
+    var bitmap=BitmapSource.Create(processed.Width,processed.Height,converted.DpiX,converted.DpiY,PixelFormats.Bgra32,null,processed.Pixels,processed.Stride); bitmap.Freeze();
+    return (Bitmap:bitmap,FileName:dialog.FileName);
+   });
+   PreviewImage=result.Bitmap; _currentFile=result.FileName;
+   Status=$"Готово: {Path.GetFileName(_currentFile)} — {result.Bitmap.PixelWidth} × {result.Bitmap.PixelHeight}. Native pass-through проверен.";
+  }
+  catch(Exception ex){Status="Не удалось открыть изображение.";MessageBox.Show(ex.Message,"HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
+  finally{IsBusy=false;}
+ }
+ private async Task SaveAsync()
+ {
+  if(PreviewImage is null)return;
+  var dialog=new SaveFileDialog{Title="Сохранить фотографию",FileName=Path.GetFileNameWithoutExtension(_currentFile)+"_HumanPro.jpg",Filter="JPEG|*.jpg;*.jpeg|PNG|*.png|TIFF|*.tif;*.tiff",DefaultExt=".jpg",AddExtension=true};
+  if(dialog.ShowDialog()!=true)return;
+  IsBusy=true;Status="Сохранение…";var image=PreviewImage;
+  try
+  {
+   await Task.Run(() => {
+    BitmapEncoder encoder=Path.GetExtension(dialog.FileName).ToLowerInvariant() switch {".png"=>new PngBitmapEncoder(),".tif" or ".tiff"=>new TiffBitmapEncoder(),_=>new JpegBitmapEncoder{QualityLevel=95}};
+    encoder.Frames.Add(BitmapFrame.Create(image)); using var stream=File.Create(dialog.FileName); encoder.Save(stream);
+   });
+   Status=$"Сохранено: {dialog.FileName}";
+  }
+  catch(Exception ex){Status="Не удалось сохранить изображение.";MessageBox.Show(ex.Message,"HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
+  finally{IsBusy=false;}
+ }
+ private void OnPropertyChanged([CallerMemberName]string? propertyName=null)=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(propertyName));
+}

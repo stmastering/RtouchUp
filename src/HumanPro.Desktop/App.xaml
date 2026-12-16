@@ -1,0 +1,6 @@
+<Application x:Class="HumanPro.Desktop.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartupUri="MainWindow.xaml">
+ <Application.Resources>
+  <SolidColorBrush x:Key="WindowBrush" Color="#171A20" />
+  <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+ </Application.Resources>
+</Application>

@@ -1,0 +1,29 @@
+using System.Runtime.InteropServices;
+using HumanPro.Application;
+using HumanPro.Imaging;
+namespace HumanPro.NativeAPI;
+/// <summary>P/Invoke adapter for the stable C ABI exported by HumanPro.Engine.</summary>
+public sealed class NativeImageProcessor : IImageProcessor
+{
+ public PixelBuffer Process(PixelBuffer source,CancellationToken cancellationToken=default)
+ {
+  ArgumentNullException.ThrowIfNull(source); cancellationToken.ThrowIfCancellationRequested();
+  var output=new byte[source.Pixels.Length];
+  var inputHandle=GCHandle.Alloc(source.Pixels,GCHandleType.Pinned);
+  var outputHandle=GCHandle.Alloc(output,GCHandleType.Pinned);
+  try
+  {
+   var status=NativeMethods.ProcessBgra8(inputHandle.AddrOfPinnedObject(),source.Width,source.Height,source.Stride,outputHandle.AddrOfPinnedObject(),(nuint)source.Pixels.Length);
+   if(status!=0) throw new InvalidOperationException($"Native image engine failed with status {status}.");
+  }
+  catch(DllNotFoundException ex){throw new InvalidOperationException("HumanPro.Engine.dll was not found. Build the native CMake target first.",ex);}
+  finally{outputHandle.Free();inputHandle.Free();}
+  cancellationToken.ThrowIfCancellationRequested();
+  return new PixelBuffer(source.Width,source.Height,source.Stride,output);
+ }
+ private static class NativeMethods
+ {
+  [DllImport("HumanPro.Engine.dll",EntryPoint="hp_process_bgra8",CallingConvention=CallingConvention.Cdecl)]
+  internal static extern int ProcessBgra8(IntPtr input,int width,int height,int stride,IntPtr output,nuint bufferLength);
+ }
+}

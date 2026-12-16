@@ -1,5 +1,12 @@
 namespace HumanPro.Imaging;
-/// <summary>Owned 8-bit BGRA pixel data used at the managed/native boundary.</summary>
+/// <summary>
+/// Describes an 8-bit BGRA pixel buffer backed by the supplied byte array.
+/// </summary>
+/// <remarks>
+/// The array is retained without copying and is exposed through <see cref="Pixels"/>.
+/// Callers must coordinate access and avoid modifying the array while another
+/// operation is reading or processing it.
+/// </remarks>
 public sealed class PixelBuffer
 {
  public PixelBuffer(int width, int height, int stride, byte[] pixels)
@@ -14,5 +21,6 @@ public sealed class PixelBuffer
  public int Width { get; }
  public int Height { get; }
  public int Stride { get; }
+ /// <summary>Gets the mutable backing array; the array is not copied by this type.</summary>
  public byte[] Pixels { get; }
 }

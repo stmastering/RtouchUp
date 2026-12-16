@@ -8,4 +8,8 @@
   <Exec Command="cmake --build &quot;$(NativeBuildDirectory)&quot; --config $(Configuration) --target HumanPro.Engine" />
   <Copy SourceFiles="$(NativeBuildDirectory)\bin\$(Configuration)\HumanPro.Engine.dll" DestinationFolder="$(TargetDir)" />
  </Target>
+ <!-- Build copies the DLL beside the app; publish must explicitly carry it into the distributable folder. -->
+ <Target Name="PublishNativeEngine" AfterTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
+  <Copy SourceFiles="$(NativeBuildDirectory)\bin\$(Configuration)\HumanPro.Engine.dll" DestinationFolder="$(PublishDir)" />
+ </Target>
 </Project>

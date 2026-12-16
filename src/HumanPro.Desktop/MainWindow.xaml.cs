@@ -18,7 +18,7 @@ public partial class MainWindow:Window
   var vm=(MainViewModel)DataContext;
   if(vm.ZoomScale<=1.0)return;
   _isPanning=true;_dragStart=e.GetPosition(this);_panStartX=vm.PanX;_panStartY=vm.PanY;
-  ((UIElement)sender).CaptureMouse();((UIElement)sender).Cursor=Cursors.Hand;e.Handled=true;
+  ((UIElement)sender).CaptureMouse();((FrameworkElement)sender).Cursor=Cursors.Hand;e.Handled=true;
  }
  private void Image_MouseMove(object sender,MouseEventArgs e)
  {
@@ -28,7 +28,7 @@ public partial class MainWindow:Window
  }
  private void Image_MouseLeftButtonUp(object sender,MouseButtonEventArgs e)
  {
-  if(!_isPanning)return;_isPanning=false;((UIElement)sender).ReleaseMouseCapture();((UIElement)sender).Cursor=Cursors.Arrow;e.Handled=true;
+  if(!_isPanning)return;_isPanning=false;((UIElement)sender).ReleaseMouseCapture();((FrameworkElement)sender).Cursor=Cursors.Arrow;e.Handled=true;
  }
  private void Window_DragOver(object sender,DragEventArgs e)
  {

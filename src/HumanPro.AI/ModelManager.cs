@@ -19,6 +19,14 @@ public sealed class ModelManager
         "MIT", "https://github.com/clibdev/face-parsing.PyTorch/blob/master/LICENSE",
         "19-class facial parsing: skin, eyes, brows, nose, lips, hair and background.");
 
+    public static AiModelDescriptor UltraFaceRfb320 { get; } = new(
+        "ultraface-rfb-320", "UltraFace RFB 320", "ultraface-rfb-320.onnx",
+        new Uri("https://github.com/clibdev/Ultra-Light-Fast-Generic-Face-Detector-1MB/releases/download/1.0.0/ultraface-rfb-320.onnx"),
+        1_231_012,
+        "8611231d4e6c1f3cda9eb5365518ab1c230df71090c11ed8e701b6ab9b7c58bd",
+        "MIT", "https://github.com/clibdev/Ultra-Light-Fast-Generic-Face-Detector-1MB/blob/master/LICENSE",
+        "Ultra-lightweight 320x240 face detector; RGB input normalized with mean 127 and scale 1/128.");
+
     private readonly string _rootDirectory;
     public ModelManager(string? rootDirectory = null)
     {

@@ -33,7 +33,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public event PropertyChangedEventHandler? PropertyChanged;
  public BitmapSource? PreviewImage {get=>_previewImage;private set{_previewImage=value;OnPropertyChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();}}
  public string Status {get=>_status;private set{_status=value;OnPropertyChanged();}}
- public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}}
+ public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
  public ICommand InstallAiModelCommand{get;}

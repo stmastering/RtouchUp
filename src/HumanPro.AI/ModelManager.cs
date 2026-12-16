@@ -1,0 +1,83 @@
+using System.Net.Http;
+using System.Security.Cryptography;
+
+namespace HumanPro.AI;
+
+public sealed record AiModelDescriptor(
+    string Id, string DisplayName, string FileName, Uri DownloadUri,
+    long ExpectedLength, string Sha256, string License, string LicenseUrl,
+    string Description);
+
+public sealed class ModelManager
+{
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(10) };
+    public static AiModelDescriptor FaceParsingBiSeNet { get; } = new(
+        "face-parsing-bisenet", "Face Parsing BiSeNet", "face-parsing-bisenet.onnx",
+        new Uri("https://github.com/clibdev/face-parsing.PyTorch/releases/download/1.0.0/face-parsing-bisenet.onnx"),
+        53_203_592,
+        "37cc52ffdf0ccb45a555a4a1a52d59266959da5cee981c244177d9768447ff37",
+        "MIT", "https://github.com/clibdev/face-parsing.PyTorch/blob/master/LICENSE",
+        "19-class facial parsing: skin, eyes, brows, nose, lips, hair and background.");
+
+    private readonly string _rootDirectory;
+    public ModelManager(string? rootDirectory = null)
+    {
+        _rootDirectory = rootDirectory ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HumanPro", "Models");
+    }
+
+    public string GetModelPath(AiModelDescriptor model) => Path.Combine(_rootDirectory, model.FileName);
+    public bool IsInstalled(AiModelDescriptor model)
+    {
+        var path = GetModelPath(model);
+        return File.Exists(path) && new FileInfo(path).Length == model.ExpectedLength;
+    }
+
+    public async Task<string> InstallAsync(AiModelDescriptor model, IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.DownloadUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException("AI model downloads must use HTTPS.");
+        Directory.CreateDirectory(_rootDirectory);
+        var destination = GetModelPath(model);
+        var temporary = destination + ".download";
+        try
+        {
+            using var response = await Client.GetAsync(model.DownloadUri,
+                HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentLength is long length && length != model.ExpectedLength)
+                throw new InvalidDataException($"Unexpected model size: {length} bytes.");
+            await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
+            await using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, true))
+            using (var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            {
+                var buffer = new byte[128 * 1024];
+                long total = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+                {
+                    total += read;
+                    if (total > model.ExpectedLength) throw new InvalidDataException("Model exceeds its pinned size.");
+                    hash.AppendData(buffer, 0, read);
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    if (model.ExpectedLength > 0) progress?.Report((double)total / model.ExpectedLength);
+                }
+                await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+                var actualHash = Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+                if (total != model.ExpectedLength || !CryptographicOperations.FixedTimeEquals(
+                    Convert.FromHexString(actualHash), Convert.FromHexString(model.Sha256)))
+                    throw new InvalidDataException("Downloaded model failed SHA-256 or size verification.");
+            }
+            File.Move(temporary, destination, true);
+            return destination;
+        }
+        catch
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+            throw;
+        }
+    }
+}

@@ -38,3 +38,7 @@ foreach ($model in $models) {
         if (Test-Path $temporary) { Remove-Item -Force $temporary }
     }
 }
+
+# DAMO ABPN learned skin retouching and local blemish networks.
+& (Join-Path $PSScriptRoot "Prepare-AbpnModels.ps1") -Destination $Destination
+if ($LASTEXITCODE -ne 0) { throw "DAMO ABPN model preparation failed." }

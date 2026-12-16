@@ -17,8 +17,8 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Set up CMake
-        uses: lukka/get-cmake@latest
+      - name: Verify CMake
+        run: cmake --version
       - name: Configure native engine
         run: cmake -S src/HumanPro.Engine -B artifacts/native -A x64 -DBUILD_TESTING=ON
       - name: Build native engine and tests

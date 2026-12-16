@@ -56,7 +56,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public string ZoomLabel=>$"Масштаб: {ZoomScale:P0}";
  public void ChangeZoom(int wheelDelta){ZoomScale=wheelDelta>0?ZoomScale*1.15:ZoomScale/1.15;if(ZoomScale<=1.0){PanX=0;PanY=0;}}
  public string Status {get=>_status;private set{_status=value;OnPropertyChanged();}}
- public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)InstallAiModelCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)BeforeAfterCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();}}
+ public bool IsBusy {get=>_isBusy;private set{_isBusy=value;OnPropertyChanged();((AsyncRelayCommand)OpenCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)SaveCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)BeforeAfterCommand).NotifyCanExecuteChanged();((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();}}
  public ICommand OpenCommand{get;}
  public ICommand SaveCommand{get;}
  public ICommand AutoSkinSmoothingCommand{get;}

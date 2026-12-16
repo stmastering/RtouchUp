@@ -36,8 +36,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path $testOutput | Out-Null
           Copy-Item "artifacts/native/bin/Release/HumanPro.Engine.dll" $testOutput -Force
           if (!(Test-Path (Join-Path $testOutput "HumanPro.Engine.dll"))) { throw "Native DLL staging failed." }
-      - name: Run managed tests
+      - name: Run managed tests (including real ONNX model inference)
         run: dotnet test tests/HumanPro.Imaging.Tests/HumanPro.Imaging.Tests.csproj --configuration Release --no-build --logger "console;verbosity=normal"
+        env:
+          HUMANPRO_MODEL_SMOKE: "1"
       - name: Publish Windows desktop app
         run: dotnet publish src/HumanPro.Desktop/HumanPro.Desktop.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/publish
       - name: Verify published native engine

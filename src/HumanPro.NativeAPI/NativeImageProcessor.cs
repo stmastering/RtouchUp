@@ -110,6 +110,6 @@ public sealed class NativeImageProcessor : IImageProcessor
         [DllImport("HumanPro.Engine.dll", EntryPoint = "hp_retouch_bgra8", CallingConvention = CallingConvention.Cdecl)]
         internal static extern int RetouchBgra8(
             IntPtr input, int width, int height, int stride, IntPtr mask, nuint maskLength,
-            float smoothingStrength, IntPtr output, nuint bufferLength);
+            float cleanupStrength, float smoothingStrength, IntPtr output, nuint bufferLength);
     }
 }

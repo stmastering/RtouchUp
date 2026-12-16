@@ -5,8 +5,8 @@ $ErrorActionPreference = "Stop"
 $revision = "fd8e7ea8ec9fc36ee37f7153754e5f9848d21a59"
 $base = "https://huggingface.co/camenduru/facechain-colab/resolve/$revision/hub/damo/cv_unet_skin_retouching_torch"
 $assets = @(
-    @{ Name = "pytorch_model.pt"; Size = 56_200_000; Sha256 = "760d0c0b95c4e0a692165677fe2b82dbdf8fbbd4a3780ca966599c627b082993" },
-    @{ Name = "joint_20210926.pth"; Size = 239_000_000; Sha256 = "c9e1388b19d9334c90db08308c86de208f535920ee381ae8a9cb63484a78351a" }
+    @{ Name = "pytorch_model.pt"; Sha256 = "760d0c0b95c4e0a692165677fe2b82dbdf8fbbd4a3780ca966599c627b082993" },
+    @{ Name = "joint_20210926.pth"; Sha256 = "c9e1388b19d9334c90db08308c86de208f535920ee381ae8a9cb63484a78351a" }
 )
 New-Item -ItemType Directory -Force -Path $Destination | Out-Null
 foreach ($asset in $assets) {

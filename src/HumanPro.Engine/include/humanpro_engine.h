@@ -17,7 +17,7 @@ extern "C" {
 #endif
 /// Lossless BGRA8 copy, including row padding. Returns 0 on success.
 HP_API int HP_CALL hp_process_bgra8(const uint8_t* input,int32_t width,int32_t height,int32_t stride,uint8_t* output,size_t buffer_length);
-/// Applies conservative, edge-aware smoothing only where the grayscale mask is nonzero.
+/// Applies conservative masked local-outlier cleanup and edge-aware smoothing.
 /// mask contains mask_length bytes (width*height required; 0=protect, 255=full effect).
 /// A null mask is valid only when strength is zero. Alpha and row padding are preserved.
 /// Return codes: 1 invalid buffers/dimensions, 2 width overflow, 3 invalid stride,

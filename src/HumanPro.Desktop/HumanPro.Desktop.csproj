@@ -9,10 +9,14 @@
   <Copy SourceFiles="$(NativeBuildDirectory)\bin\$(Configuration)\HumanPro.Engine.dll" DestinationFolder="$(TargetDir)" />
  </Target>
  <!-- Package the pinned ONNX models beside the executable; no first-run installer is needed. -->
- <Target Name="BundleAiModels" AfterTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
-  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\build\Bundle-AiModels.ps1&quot; -Destination &quot;$(PublishDir)Models&quot;" />
+ <Target Name="BundleAiModels" AfterTargets="Build" Condition="'$(OS)' == 'Windows_NT'">
+  <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\build\Bundle-AiModels.ps1&quot; -Destination &quot;$(TargetDir)Models&quot;" />
  </Target>
- <!-- Build copies the DLL beside the app; publish must explicitly carry it into the distributable folder. -->
+ <Target Name="PublishAiModels" AfterTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
+  <ItemGroup><BundledAiModel Include="$(TargetDir)Models\*.onnx" /></ItemGroup>
+  <MakeDir Directories="$(PublishDir)Models" />
+  <Copy SourceFiles="@(BundledAiModel)" DestinationFolder="$(PublishDir)Models" />
+ </Target> <!-- Build copies the DLL beside the app; publish must explicitly carry it into the distributable folder. -->
  <Target Name="PublishNativeEngine" AfterTargets="Publish" Condition="'$(OS)' == 'Windows_NT'">
   <Copy SourceFiles="$(NativeBuildDirectory)\bin\$(Configuration)\HumanPro.Engine.dll" DestinationFolder="$(PublishDir)" />
  </Target>

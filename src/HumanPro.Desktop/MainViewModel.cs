@@ -67,8 +67,9 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  {
   if(_undoStack.Count==0)return;
   ShowOriginal=false; ShowMask=false;
-  PreviewImage=_undoStack.Pop();
-  if(SelectedPhoto is { } photo){photo.Image=PreviewImage;photo.Thumbnail=CreateThumbnail(PreviewImage);}
+  var restored=_undoStack.Pop();
+  PreviewImage=restored;
+  if(SelectedPhoto is { } photo){photo.Image=restored;photo.Thumbnail=CreateThumbnail(restored);}
   Status="Последнее действие отменено.";
   ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
  }
@@ -141,7 +142,9 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var existingPaths=Photos.Select(p=>p.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
    var validFiles=selectedFiles.Where(IsSupportedImage).Select(Path.GetFullPath)
     .Where(p=>!existingPaths.Contains(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-   if(validFiles.Length==0){Status="Не выбраны поддерживаемые изображения.";return;}
+   if(validFiles.Length==0){Status=selectedFiles.Any(IsSupportedImage)
+    ? "Эти фотографии уже добавлены в фотоленту."
+    : "Не выбраны поддерживаемые изображения.";return;}
    var added=0;
    foreach(var file in validFiles)
    {

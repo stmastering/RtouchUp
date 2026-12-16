@@ -106,7 +106,7 @@ public sealed class FaceParsingSession : IDisposable
         var classes = logits.Dimensions[1];
         var outputHeight = logits.Dimensions[2];
         var outputWidth = logits.Dimensions[3];
-        var mask = new byte[checked(outputWidth * outputHeight)];
+        var lowResolution = new byte[checked(outputWidth * outputHeight)];
         for (var y = 0; y < outputHeight; y++)
         for (var x = 0; x < outputWidth; x++)
         {
@@ -117,7 +117,17 @@ public sealed class FaceParsingSession : IDisposable
                 var score = logits[0, c, y, x];
                 if (score > bestScore) { bestScore = score; bestClass = c; }
             }
-            mask[y * outputWidth + x] = bestClass == 1 ? (byte)255 : (byte)0;
+            lowResolution[y * outputWidth + x] = bestClass == 1 ? (byte)255 : (byte)0;
+        }
+
+        // Normalize output dimensions before the caller maps it into source coordinates.
+        var mask = new byte[checked(_inputWidth * _inputHeight)];
+        for (var y = 0; y < _inputHeight; y++)
+        for (var x = 0; x < _inputWidth; x++)
+        {
+            var sx = Math.Min(outputWidth - 1, (int)((x + 0.5) * outputWidth / _inputWidth));
+            var sy = Math.Min(outputHeight - 1, (int)((y + 0.5) * outputHeight / _inputHeight));
+            mask[y * _inputWidth + x] = lowResolution[sy * outputWidth + sx];
         }
         return mask;
     }

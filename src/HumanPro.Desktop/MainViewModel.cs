@@ -111,7 +111,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     var selected=maskValues.Count(x=>x!=0);
     if(selected==0) throw new InvalidOperationException("Лица не обнаружены или маска кожи пуста. Проверьте освещение и установку моделей.");
     var source=new PixelBuffer(width,height,stride,bgra);
-    var request=new ImageProcessingRequest(source,new RetouchSettings(SmoothingStrength:0.35),new MaskBuffer(width,height,maskValues));
+    var request=new ImageProcessingRequest(source,new RetouchSettings(CleanupStrength:0.65,SmoothingStrength:0.20),new MaskBuffer(width,height,maskValues));
     var output=_processor.Process(request);
     return (Output:output,FacePixels:selected,Mask:maskValues);
    });
@@ -123,7 +123,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var maskBitmap=BitmapSource.Create(image.PixelWidth,image.PixelHeight,image.DpiX,image.DpiY,PixelFormats.Bgra32,null,maskBgra,image.PixelWidth*4);maskBitmap.Freeze();
    _maskImage=maskBitmap;OnPropertyChanged(nameof(HasMask));OnPropertyChanged(nameof(DisplayImage));OnPropertyChanged(nameof(MaskButtonText));((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();
    _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap; ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
-   Status=$"Маска кожи построена и сглаживание применено. Обработано пикселей маски: {processed.FacePixels:N0}. Это экспериментальный этап без удаления дефектов и коррекции тона.";
+   Status=$"Экспериментальная локальная коррекция мелких цветовых дефектов и мягкое сглаживание применены по маске кожи. Пикселей маски: {processed.FacePixels:N0}. Коррекция тона и кругов под глазами пока не реализована.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
   finally{IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}

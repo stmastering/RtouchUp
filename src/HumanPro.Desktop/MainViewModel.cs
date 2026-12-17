@@ -93,7 +93,8 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var stride=checked(converted.PixelWidth*4);
    var bgra=new byte[checked(stride*converted.PixelHeight)];
    converted.CopyPixels(bgra,stride,0);
-   var requestedPasses=(int)Math.Round(RetouchStrengthPercent/100.0*6,MidpointRounding.AwayFromZero);
+   var strengthPercent=RetouchStrengthPercent;
+   var requestedPasses=(int)Math.Round(strengthPercent/100.0*6,MidpointRounding.AwayFromZero);
    if(requestedPasses==0){Status="Сила ретуши — 0%. Изображение не изменено.";return;}
    Status="Обнаружение лиц, построение маски и ретушь ABPN…";
    var processed=await Task.Run(() =>
@@ -114,7 +115,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     if(!File.Exists(generatorPath)) throw new FileNotFoundException("Модель ретуши ABPN не найдена.",generatorPath);
     using var abpn=new AbpnRetouchSession(generatorPath);
     var faceRegions=faces.Select(x=>x.Region).ToArray();
-    var passes=(int)Math.Round(RetouchStrengthPercent/100.0*6,MidpointRounding.AwayFromZero);
+    var passes=requestedPasses;
     var retouched=bgra;
     for(var pass=0;pass<passes;pass++)
      retouched=abpn.Retouch(retouched,width,height,stride,maskValues,faceRegions,0.55f);
@@ -131,7 +132,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
    if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);}
    ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
-   Status=$"Ретушь завершена. Сила: {RetouchStrengthPercent:0}%. Проходов AI: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
+   Status=$"Ретушь завершена. Сила: {strengthPercent:0}%. Проходов AI: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
   finally{IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}

@@ -28,6 +28,17 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private string _status="Откройте фотографию, чтобы начать.";
  private string? _currentFile;
  public ObservableCollection<PhotoEntry> Photos { get; } = new();
+ public bool IsAllPhotosSelected
+ {
+  get=>Photos.Count>0 && Photos.All(p=>p.IsRetouchSelected);
+  set { foreach(var photo in Photos) photo.IsRetouchSelected=value; OnPropertyChanged(); OnPropertyChanged(nameof(SelectedPhotoCount)); }
+ }
+ public int SelectedPhotoCount=>Photos.Count(p=>p.IsRetouchSelected);
+ private void OnPhotoSelectionChanged(object? sender,PropertyChangedEventArgs e)
+ {
+  if(e.PropertyName==nameof(PhotoEntry.IsRetouchSelected))
+  { OnPropertyChanged(nameof(IsAllPhotosSelected)); OnPropertyChanged(nameof(SelectedPhotoCount)); }
+ }
  private PhotoEntry? _selectedPhoto;
  public PhotoEntry? SelectedPhoto { get=>_selectedPhoto; set { if(ReferenceEquals(_selectedPhoto,value))return; _selectedPhoto=value; OnPropertyChanged(); if(value is not null) ActivatePhoto(value); } }
  private bool _isBusy;
@@ -42,7 +53,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   _processor=processor;
   OpenCommand=new AsyncRelayCommand(OpenAsync,()=>!IsBusy);
   SaveCommand=new AsyncRelayCommand(SaveAsync,()=>PreviewImage is not null&&!IsBusy);
-  AutoSkinSmoothingCommand=new AsyncRelayCommand(AutoSkinSmoothingAsync,()=>PreviewImage is not null&&!IsBusy);
+  AutoSkinSmoothingCommand=new AsyncRelayCommand(ProcessSelectedPhotosAsync,()=>PreviewImage is not null&&!IsBusy);
   UndoCommand=new AsyncRelayCommand(()=>{Undo();return Task.CompletedTask;},()=>_undoStack.Count>0&&!IsBusy);
   BeforeAfterCommand=new AsyncRelayCommand(()=>{ShowMask=false;ShowOriginal=!ShowOriginal;return Task.CompletedTask;},()=>PreviewImage is not null&&!IsBusy);
   ToggleMaskCommand=new AsyncRelayCommand(()=>{ShowOriginal=false;ShowMask=!ShowMask;return Task.CompletedTask;},()=>HasMask&&!IsBusy);
@@ -78,6 +89,20 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   if(SelectedPhoto is { } photo){photo.Image=restored;photo.Thumbnail=CreateThumbnail(restored);}
   Status="Последнее действие отменено.";
   ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
+ }
+ private async Task ProcessSelectedPhotosAsync()
+ {
+  var targets=Photos.Where(p=>p.IsRetouchSelected).ToArray();
+  if(targets.Length==0 && SelectedPhoto is { } active) targets=new[]{active};
+  if(targets.Length==0)return;
+  var completed=0;
+  foreach(var photo in targets)
+  {
+   SelectedPhoto=photo;
+   await AutoSkinSmoothingAsync();
+   completed++;
+  }
+  Status=$"AI +: обработано фотографий {completed} из {targets.Length}.";
  }
  private async Task AutoSkinSmoothingAsync()
  {
@@ -167,7 +192,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     {
      Status=$"Добавление {Path.GetFileName(file)}…";
      var entry=await Task.Run(()=>LoadPhoto(file));
-     Photos.Add(entry); added++;
+     entry.PropertyChanged+=OnPhotoSelectionChanged; Photos.Add(entry); added++;
      SelectedPhoto=entry;
     }
     catch(Exception ex){Status=$"Не удалось открыть {Path.GetFileName(file)}: {ex.Message}";}
@@ -196,7 +221,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  {
   var index=Photos.IndexOf(photo); if(index<0)return;
   var wasSelected=ReferenceEquals(SelectedPhoto,photo);
-  Photos.RemoveAt(index);
+  photo.PropertyChanged-=OnPhotoSelectionChanged; Photos.RemoveAt(index); OnPropertyChanged(nameof(IsAllPhotosSelected)); OnPropertyChanged(nameof(SelectedPhotoCount));
   if(!wasSelected)return;
   SelectedPhoto=null;
   if(Photos.Count>0) SelectedPhoto=Photos[Math.Min(index,Photos.Count-1)];
@@ -238,6 +263,8 @@ internal sealed class MainViewModel:INotifyPropertyChanged
 }
 internal sealed class PhotoEntry : INotifyPropertyChanged
 {
+ private bool _isRetouchSelected;
+ public bool IsRetouchSelected { get=>_isRetouchSelected; set { if(_isRetouchSelected==value)return; _isRetouchSelected=value; OnPropertyChanged(); } }
  private BitmapSource _image;
  private BitmapSource _thumbnail;
  private BitmapSource? _maskImage;

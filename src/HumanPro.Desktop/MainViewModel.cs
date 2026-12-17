@@ -102,19 +102,22 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   if(targets.Length==0 && SelectedPhoto is { } active) targets=new[]{active};
   if(targets.Length==0)return;
   var completed=0;
+  var failed=0;
   foreach(var photo in targets)
   {
    SelectedPhoto=photo;
-   await AutoSkinSmoothingAsync(photo);
-   completed++;
+   if(await AutoSkinSmoothingAsync(photo)) completed++;
+   else failed++;
   }
-  Status=$"AI +: обработано фотографий {completed} из {targets.Length}.";
+  Status=failed==0
+   ? $"AI +: успешно обработано фотографий {completed} из {targets.Length}."
+   : $"AI +: успешно {completed}, с ошибкой {failed} из {targets.Length}. Подробности — в статусе выбранного фото.";
  }
- private async Task AutoSkinSmoothingAsync(PhotoEntry? target=null)
+ private async Task<bool> AutoSkinSmoothingAsync(PhotoEntry? target=null)
  {
   var photo=target??SelectedPhoto;
   var image=photo?.OriginalImage ?? PreviewImage;
-  if(image is null)return;
+  if(image is null)return false;
   IsBusy=true;
   if(photo is not null){photo.IsProcessing=true;photo.ProcessingCompleted=false;photo.ProcessingProgress=2;}
   IProgress<int> passProgress=new Progress<int>(value=>{if(photo is not null)photo.ProcessingProgress=value;});
@@ -130,8 +133,8 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var stride=checked(converted.PixelWidth*4);
    var bgra=new byte[checked(stride*converted.PixelHeight)];
    converted.CopyPixels(bgra,stride,0);
-   var strengthPercent=RetouchStrengthPercent;
-   const int requestedPasses=5;
+   var strengthPercent=photo?.RetouchStrengthPercent ?? RetouchStrengthPercent;
+   var strength=(float)(strengthPercent/100.0);
    Status="Обнаружение лиц, построение маски и ретушь ABPN…";
    var processed=await Task.Run(() =>
    {
@@ -151,15 +154,11 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     if(!File.Exists(generatorPath)) throw new FileNotFoundException("Модель ретуши ABPN не найдена.",generatorPath);
     using var abpn=new AbpnRetouchSession(generatorPath);
     var faceRegions=faces.Select(x=>x.Region).ToArray();
-    var passes=requestedPasses;
-    var retouched=bgra;
-    for(var pass=0;pass<passes;pass++)
-    {
-     retouched=abpn.Retouch(retouched,width,height,stride,maskValues,faceRegions,0.55f);
-     passProgress.Report(5+(pass+1)*18);
-    }
+    // Always infer once from the untouched original; the slider controls the blend strength.
+    var retouched=abpn.Retouch(bgra,width,height,stride,maskValues,faceRegions,strength);
+    passProgress.Report(95);
     var output=new PixelBuffer(width,height,stride,retouched);
-    return (Output:output,FacePixels:selected,Mask:maskValues,Passes:passes);
+    return (Output:output,FacePixels:selected,Mask:maskValues,Passes:1);
    });
    var bitmap=BitmapSource.Create(processed.Output.Width,processed.Output.Height,image.DpiX,image.DpiY,
     PixelFormats.Bgra32,null,processed.Output.Pixels,processed.Output.Stride);
@@ -171,9 +170,10 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
    if(photo is not null){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);photo.IsRetouched=true;photo.ProcessingProgress=100;photo.ProcessingCompleted=true;}
    ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
-   Status=$"Ретушь завершена. Наложение: {strengthPercent:0}%. AI-проходов: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
+   Status=$"Ретушь завершена. Сила: {strengthPercent:0}%. AI-проходов: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
+   return true;
   }
-  catch(Exception ex){if(photo is not null){photo.ProcessingProgress=0;photo.ProcessingCompleted=false;}Status=$"Автосглаживание не выполнено: {ex.Message}";}
+  catch(Exception ex){if(photo is not null){photo.ProcessingProgress=0;photo.ProcessingCompleted=false;}Status=$"Автосглаживание не выполнено: {ex.Message}";return false;}
   finally{if(photo is not null)photo.IsProcessing=false;IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}
  }
  private Task OpenAsync()=>OpenFilesAsync(null);

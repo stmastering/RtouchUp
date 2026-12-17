@@ -42,6 +42,12 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private PhotoEntry? _selectedPhoto;
  public PhotoEntry? SelectedPhoto { get=>_selectedPhoto; set { if(ReferenceEquals(_selectedPhoto,value))return; _selectedPhoto=value; OnPropertyChanged(); if(value is not null) ActivatePhoto(value); } }
  private bool _isBusy;
+ private bool _isExporting;
+ private int _exportProgress;
+ private string _selectedExportFormat="jpg";
+ public bool IsExporting { get=>_isExporting; private set { _isExporting=value; OnPropertyChanged(); } }
+ public int ExportProgress { get=>_exportProgress; private set { _exportProgress=value; OnPropertyChanged(); } }
+ public string SelectedExportFormat { get=>_selectedExportFormat; set { _selectedExportFormat=value; OnPropertyChanged(); } }
  private double _retouchStrengthPercent=70;
  public double RetouchStrengthPercent { get=>_retouchStrengthPercent; set { var next=Math.Clamp(value,0,100); if(Math.Abs(_retouchStrengthPercent-next)<0.001)return; _retouchStrengthPercent=next; if(SelectedPhoto is { } current) current.RetouchStrengthPercent=next; OnPropertyChanged(); OnPropertyChanged(nameof(RetouchStrengthLabel)); OnPropertyChanged(nameof(RetouchStrengthOpacity)); } }
  public string RetouchStrengthLabel=>$"Сила ретуши: {RetouchStrengthPercent:0}%";
@@ -99,16 +105,19 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   foreach(var photo in targets)
   {
    SelectedPhoto=photo;
-   await AutoSkinSmoothingAsync();
+   await AutoSkinSmoothingAsync(photo);
    completed++;
   }
   Status=$"AI +: обработано фотографий {completed} из {targets.Length}.";
  }
- private async Task AutoSkinSmoothingAsync()
+ private async Task AutoSkinSmoothingAsync(PhotoEntry? target=null)
  {
-  var image=SelectedPhoto?.OriginalImage ?? PreviewImage;
+  var photo=target??SelectedPhoto;
+  var image=photo?.OriginalImage ?? PreviewImage;
   if(image is null)return;
   IsBusy=true;
+  if(photo is not null){photo.IsProcessing=true;photo.ProcessingCompleted=false;photo.ProcessingProgress=2;}
+  var passProgress=new Progress<int>(value=>{if(photo is not null)photo.ProcessingProgress=value;});
   try
   {
    var detectorPath=_modelManager.GetModelPath(ModelManager.UltraFaceRfb320);
@@ -145,7 +154,10 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     var passes=requestedPasses;
     var retouched=bgra;
     for(var pass=0;pass<passes;pass++)
+    {
      retouched=abpn.Retouch(retouched,width,height,stride,maskValues,faceRegions,0.55f);
+     passProgress.Report(5+(pass+1)*18);
+    }
     var output=new PixelBuffer(width,height,stride,retouched);
     return (Output:output,FacePixels:selected,Mask:maskValues,Passes:passes);
    });
@@ -157,12 +169,12 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var maskBitmap=BitmapSource.Create(image.PixelWidth,image.PixelHeight,image.DpiX,image.DpiY,PixelFormats.Bgra32,null,maskBgra,image.PixelWidth*4);maskBitmap.Freeze();
    _maskImage=maskBitmap;OnPropertyChanged(nameof(HasMask));OnPropertyChanged(nameof(DisplayImage));OnPropertyChanged(nameof(MaskButtonText));((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();
    _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
-   if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);photo.IsRetouched=true;}
+   if(photo is not null){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);photo.IsRetouched=true;photo.ProcessingProgress=100;photo.ProcessingCompleted=true;}
    ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Ретушь завершена. Наложение: {strengthPercent:0}%. AI-проходов: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
   }
-  catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
-  finally{IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}
+  catch(Exception ex){if(photo is not null){photo.ProcessingProgress=0;photo.ProcessingCompleted=false;}Status=$"Автосглаживание не выполнено: {ex.Message}";}
+  finally{if(photo is not null)photo.IsProcessing=false;IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}
  }
  private Task OpenAsync()=>OpenFilesAsync(null);
  public void OpenDroppedFile(string path){if(!IsBusy)_ = OpenFilesAsync(new[]{path});}
@@ -247,20 +259,29 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    {
     var folderDialog=new OpenFolderDialog{Title="Выберите папку для экспорта фотографий"};
     if(folderDialog.ShowDialog()!=true)return;
-    Status="Экспорт выбранных фотографий…";
+    IsExporting=true;ExportProgress=0;
+    Status=$"Экспорт: 0 из {selected.Length}";
     var exported=0;
+    var extension=SelectedExportFormat.ToLowerInvariant();
     foreach(var photo in selected)
     {
-     var outputPath=Path.Combine(folderDialog.FolderName,Path.GetFileNameWithoutExtension(photo.FilePath)+"_HumanPro.jpg");
+     var outputPath=Path.Combine(folderDialog.FolderName,Path.GetFileNameWithoutExtension(photo.FilePath)+"_HumanPro."+extension);
      var exportImage=photo.Image;
      await Task.Run(() =>
      {
-      var encoder=new JpegBitmapEncoder{QualityLevel=95};
+      BitmapEncoder encoder=extension switch
+      {
+       "png"=>new PngBitmapEncoder(),
+       "tif"=>new TiffBitmapEncoder(),
+       _=>new JpegBitmapEncoder{QualityLevel=95}
+      };
       encoder.Frames.Add(BitmapFrame.Create(exportImage));
       using var stream=File.Create(outputPath);
       encoder.Save(stream);
      });
      exported++;
+     ExportProgress=(int)Math.Round(exported*100.0/selected.Length);
+     Status=$"Экспорт: {exported} из {selected.Length}";
     }
     Status=$"Экспортировано фотографий: {exported}. Папка: {folderDialog.FolderName}";
     return;
@@ -273,15 +294,15 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var dialog=new SaveFileDialog{Title="Сохранить фотографию",FileName=defaultName,Filter="JPEG|*.jpg;*.jpeg|PNG|*.png|TIFF|*.tif;*.tiff",DefaultExt=".jpg",AddExtension=true};
    if(dialog.ShowDialog()!=true)return;
 
-   Status="Сохранение…";
+   IsExporting=true;ExportProgress=0;Status="Экспорт: 0 из 1";
    await Task.Run(() => {
     BitmapEncoder encoder=Path.GetExtension(dialog.FileName).ToLowerInvariant() switch {".png"=>new PngBitmapEncoder(),".tif" or ".tiff"=>new TiffBitmapEncoder(),_=>new JpegBitmapEncoder{QualityLevel=95}};
     encoder.Frames.Add(BitmapFrame.Create(image)); using var stream=File.Create(dialog.FileName); encoder.Save(stream);
    });
-   Status=$"Сохранено: {dialog.FileName}";
+   ExportProgress=100;Status=$"Сохранено: {dialog.FileName}";
   }
   catch(Exception ex){Status="Не удалось сохранить изображение.";MessageBox.Show(ex.Message,"HumanPro — ошибка",MessageBoxButton.OK,MessageBoxImage.Error);}
-  finally{IsBusy=false;}
+  finally{IsExporting=false;IsBusy=false;}
  }
  private void OnPropertyChanged([CallerMemberName]string? propertyName=null)=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(propertyName));
 }
@@ -298,6 +319,13 @@ internal sealed class PhotoEntry : INotifyPropertyChanged
  public string FileName => Path.GetFileName(FilePath);
  public double RetouchStrengthPercent { get; set; }=70;
  private bool _isRetouched;
+ private int _processingProgress;
+ private bool _isProcessing;
+ private bool _processingCompleted;
+ public int ProcessingProgress { get=>_processingProgress; set { _processingProgress=value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowProcessingProgress)); } }
+ public bool IsProcessing { get=>_isProcessing; set { _isProcessing=value; OnPropertyChanged(); OnPropertyChanged(nameof(ShowProcessingProgress)); } }
+ public bool ProcessingCompleted { get=>_processingCompleted; set { _processingCompleted=value; OnPropertyChanged(); } }
+ public bool ShowProcessingProgress=>IsProcessing||ProcessingCompleted;
  public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }
  public BitmapSource OriginalImage { get; }
  public BitmapSource Image { get=>_image; set { if(ReferenceEquals(_image,value))return; _image=value; OnPropertyChanged(); } }

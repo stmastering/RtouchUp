@@ -30,6 +30,15 @@ public partial class MainWindow:Window
  {
   if(!_isPanning)return;_isPanning=false;((UIElement)sender).ReleaseMouseCapture();((FrameworkElement)sender).Cursor=Cursors.Arrow;e.Handled=true;
  }
+ private void ShowAbout_Click(object sender,RoutedEventArgs e)
+ {
+  MessageBox.Show("Human Pro — приложение для профессиональной ретуши портретных фотографий.\n\nИнструменты: просмотр и сравнение До/После, AI-сглаживание кожи с настройкой силы, фотолента, отмена и сохранение результата.\n\nОбработка выполняется локально на компьютере.", "О программе Human Pro", MessageBoxButton.OK, MessageBoxImage.Information);
+ }
+ private void ClosePhoto_Click(object sender,RoutedEventArgs e)
+ {
+  if(sender is FrameworkElement { DataContext: PhotoEntry photo } && DataContext is MainViewModel vm) vm.ClosePhoto(photo);
+  e.Handled=true;
+ }
  private void Window_DragOver(object sender,DragEventArgs e)
  {
   e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;

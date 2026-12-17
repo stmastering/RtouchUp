@@ -252,8 +252,14 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     foreach(var photo in selected)
     {
      var outputPath=Path.Combine(folderDialog.FolderName,Path.GetFileNameWithoutExtension(photo.FilePath)+"_HumanPro.jpg");
-     var encoder=new JpegBitmapEncoder{QualityLevel=95}; encoder.Frames.Add(BitmapFrame.Create(photo.Image));
-     await Task.Run(()=>{using var stream=File.Create(outputPath);encoder.Save(stream);});
+     var exportImage=photo.Image;
+     await Task.Run(() =>
+     {
+      var encoder=new JpegBitmapEncoder{QualityLevel=95};
+      encoder.Frames.Add(BitmapFrame.Create(exportImage));
+      using var stream=File.Create(outputPath);
+      encoder.Save(stream);
+     });
      exported++;
     }
     Status=$"Экспортировано фотографий: {exported}. Папка: {folderDialog.FolderName}";

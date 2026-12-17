@@ -34,6 +34,10 @@ public partial class MainWindow:Window
  {
   MessageBox.Show("Human Pro — приложение для профессиональной ретуши портретных фотографий.\n\nИнструменты: просмотр и сравнение До/После, AI-сглаживание кожи с настройкой силы, фотолента, отмена и сохранение результата.\n\nОбработка выполняется локально на компьютере.", "О программе Human Pro", MessageBoxButton.OK, MessageBoxImage.Information);
  }
+ private void PhotoStrip_SelectionChanged(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
+ {
+  if(sender is System.Windows.Controls.ListBox list && list.SelectedItem is not null) list.ScrollIntoView(list.SelectedItem);
+ }
  private void ClosePhoto_Click(object sender,RoutedEventArgs e)
  {
   if(sender is FrameworkElement { DataContext: PhotoEntry photo } && DataContext is MainViewModel vm) vm.ClosePhoto(photo);

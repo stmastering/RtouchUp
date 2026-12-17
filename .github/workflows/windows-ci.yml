@@ -50,7 +50,7 @@ jobs:
         env:
           HUMANPRO_MODEL_SMOKE: "1"
       - name: Publish Windows desktop app
-        run: dotnet publish src/HumanPro.Desktop/HumanPro.Desktop.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/publish
+        run: dotnet publish src/HumanPro.Desktop/HumanPro.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/publish
       - name: Verify published native engine
         shell: pwsh
         run: |

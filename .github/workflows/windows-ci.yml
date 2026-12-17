@@ -61,10 +61,15 @@ jobs:
         run: |
           $exe = Join-Path (Resolve-Path artifacts/publish) "HumanPro.exe"
           if (!(Test-Path $exe)) { throw "Published application executable missing: $exe" }
+          $startupLog = Join-Path $env:TEMP "HumanPro-startup.log"
+          Remove-Item $startupLog -Force -ErrorAction SilentlyContinue
           $process = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
           Start-Sleep -Seconds 8
           $process.Refresh()
-          if ($process.HasExited) { throw "HumanPro exited during startup with code $($process.ExitCode)." }
+          if ($process.HasExited) {
+            if (Test-Path $startupLog) { Get-Content $startupLog }
+            throw "HumanPro exited during startup with code $($process.ExitCode)."
+          }
           Stop-Process -Id $process.Id -Force
       - name: Verify bundled AI models
         shell: pwsh

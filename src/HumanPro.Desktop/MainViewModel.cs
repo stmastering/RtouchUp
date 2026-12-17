@@ -43,7 +43,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public PhotoEntry? SelectedPhoto { get=>_selectedPhoto; set { if(ReferenceEquals(_selectedPhoto,value))return; _selectedPhoto=value; OnPropertyChanged(); if(value is not null) ActivatePhoto(value); } }
  private bool _isBusy;
  private double _retouchStrengthPercent=50;
- public double RetouchStrengthPercent { get=>_retouchStrengthPercent; set { var next=Math.Clamp(value,0,100); if(Math.Abs(_retouchStrengthPercent-next)<0.001)return; _retouchStrengthPercent=next; OnPropertyChanged(); OnPropertyChanged(nameof(RetouchStrengthLabel)); OnPropertyChanged(nameof(RetouchStrengthOpacity)); } }
+ public double RetouchStrengthPercent { get=>_retouchStrengthPercent; set { var next=Math.Clamp(value,0,100); if(Math.Abs(_retouchStrengthPercent-next)<0.001)return; _retouchStrengthPercent=next; if(SelectedPhoto is { } current) current.RetouchStrengthPercent=next; OnPropertyChanged(); OnPropertyChanged(nameof(RetouchStrengthLabel)); OnPropertyChanged(nameof(RetouchStrengthOpacity)); } }
  public string RetouchStrengthLabel=>$"Сила ретуши: {RetouchStrengthPercent:0}%";
  public double RetouchStrengthOpacity=>RetouchStrengthPercent/100.0;
  public BitmapSource? OriginalDisplayImage=>_originalImage??PreviewImage;
@@ -157,7 +157,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var maskBitmap=BitmapSource.Create(image.PixelWidth,image.PixelHeight,image.DpiX,image.DpiY,PixelFormats.Bgra32,null,maskBgra,image.PixelWidth*4);maskBitmap.Freeze();
    _maskImage=maskBitmap;OnPropertyChanged(nameof(HasMask));OnPropertyChanged(nameof(DisplayImage));OnPropertyChanged(nameof(MaskButtonText));((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged();
    _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
-   if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);}
+   if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);photo.IsRetouched=true;}
    ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
    Status=$"Ретушь завершена. Наложение: {strengthPercent:0}%. AI-проходов: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
   }
@@ -271,7 +271,7 @@ internal sealed class PhotoEntry : INotifyPropertyChanged
  public PhotoEntry(string filePath, BitmapSource image, BitmapSource thumbnail)
  { FilePath=filePath; OriginalImage=image; _image=image; _thumbnail=thumbnail; }
  public string FilePath { get; }
- public string FileName => Path.GetFileName(FilePath);
+ public string FileName => Path.GetFileName(FilePath);\n public double RetouchStrengthPercent { get; set; }=50;\n private bool _isRetouched;\n public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }
  public BitmapSource OriginalImage { get; }
  public BitmapSource Image { get=>_image; set { if(ReferenceEquals(_image,value))return; _image=value; OnPropertyChanged(); } }
  public BitmapSource Thumbnail { get=>_thumbnail; set { if(ReferenceEquals(_thumbnail,value))return; _thumbnail=value; OnPropertyChanged(); } }

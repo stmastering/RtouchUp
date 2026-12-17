@@ -31,6 +31,9 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private PhotoEntry? _selectedPhoto;
  public PhotoEntry? SelectedPhoto { get=>_selectedPhoto; set { if(ReferenceEquals(_selectedPhoto,value))return; _selectedPhoto=value; OnPropertyChanged(); if(value is not null) ActivatePhoto(value); } }
  private bool _isBusy;
+ private double _retouchStrengthPercent=50;
+ public double RetouchStrengthPercent { get=>_retouchStrengthPercent; set { var next=Math.Clamp(value,0,100); if(Math.Abs(_retouchStrengthPercent-next)<0.001)return; _retouchStrengthPercent=next; OnPropertyChanged(); OnPropertyChanged(nameof(RetouchStrengthLabel)); } }
+ public string RetouchStrengthLabel=>$"Сила ретуши: {RetouchStrengthPercent:0}%";
  public MainViewModel(IImageProcessor processor)
  {
   _processor=processor;
@@ -90,6 +93,8 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var stride=checked(converted.PixelWidth*4);
    var bgra=new byte[checked(stride*converted.PixelHeight)];
    converted.CopyPixels(bgra,stride,0);
+   var requestedPasses=(int)Math.Round(RetouchStrengthPercent/100.0*6,MidpointRounding.AwayFromZero);
+   if(requestedPasses==0){Status="Сила ретуши — 0%. Изображение не изменено.";return;}
    Status="Обнаружение лиц, построение маски и ретушь ABPN…";
    var processed=await Task.Run(() =>
    {
@@ -108,9 +113,13 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     var generatorPath=Path.Combine(Path.GetDirectoryName(parserPath)!,"retouch_generator.onnx");
     if(!File.Exists(generatorPath)) throw new FileNotFoundException("Модель ретуши ABPN не найдена.",generatorPath);
     using var abpn=new AbpnRetouchSession(generatorPath);
-    var retouched=abpn.Retouch(bgra,width,height,stride,maskValues,faces.Select(x=>x.Region).ToArray(),0.55f);
+    var faceRegions=faces.Select(x=>x.Region).ToArray();
+    var passes=(int)Math.Round(RetouchStrengthPercent/100.0*6,MidpointRounding.AwayFromZero);
+    var retouched=bgra;
+    for(var pass=0;pass<passes;pass++)
+     retouched=abpn.Retouch(retouched,width,height,stride,maskValues,faceRegions,0.55f);
     var output=new PixelBuffer(width,height,stride,retouched);
-    return (Output:output,FacePixels:selected,Mask:maskValues);
+    return (Output:output,FacePixels:selected,Mask:maskValues,Passes:passes);
    });
    var bitmap=BitmapSource.Create(processed.Output.Width,processed.Output.Height,image.DpiX,image.DpiY,
     PixelFormats.Bgra32,null,processed.Output.Pixels,processed.Output.Stride);
@@ -122,7 +131,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
    if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);}
    ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
-   Status=$"Обученная модель ABPN применила естественное сглаживание строго внутри существующей маски кожи. Пикселей маски: {processed.FacePixels:N0}. Локальное удаление пятен подключается следующим этапом.";
+   Status=$"Ретушь завершена. Сила: {RetouchStrengthPercent:0}%. Проходов AI: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
   finally{IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}

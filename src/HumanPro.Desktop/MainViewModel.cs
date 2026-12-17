@@ -82,13 +82,13 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  public ICommand ToggleMaskCommand{get;}
  private void Undo()
  {
-  if(_undoStack.Count==0)return;
+  if(SelectedPhoto is not { } photo)return;
   ShowOriginal=false; ShowMask=false;
-  var restored=_undoStack.Pop();
-  PreviewImage=restored;
-  if(SelectedPhoto is { } photo){photo.Image=restored;photo.Thumbnail=CreateThumbnail(restored);}
-  Status="Последнее действие отменено.";
+  var restored=photo.OriginalImage;
+  _undoStack.Clear(); photo.Image=restored; photo.Thumbnail=CreateThumbnail(restored); photo.MaskImage=null; photo.IsRetouched=false;
+  _maskImage=null; OnPropertyChanged(nameof(HasMask)); PreviewImage=restored;
   ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
+  Status="Фотография возвращена к исходному состоянию.";
  }
  private async Task ProcessSelectedPhotosAsync()
  {
@@ -106,7 +106,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  }
  private async Task AutoSkinSmoothingAsync()
  {
-  var image=PreviewImage;
+  var image=SelectedPhoto?.OriginalImage ?? PreviewImage;
   if(image is null)return;
   IsBusy=true;
   try
@@ -229,6 +229,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  }
  private void ActivatePhoto(PhotoEntry photo)
  {
+  _retouchStrengthPercent=photo.RetouchStrengthPercent; OnPropertyChanged(nameof(RetouchStrengthPercent)); OnPropertyChanged(nameof(RetouchStrengthLabel)); OnPropertyChanged(nameof(RetouchStrengthOpacity));
   _undoStack=photo.UndoStack; _originalImage=photo.OriginalImage; _maskImage=photo.MaskImage; OnPropertyChanged(nameof(OriginalDisplayImage)); OnPropertyChanged(nameof(HasMask));
   ((AsyncRelayCommand)ToggleMaskCommand).NotifyCanExecuteChanged(); ShowMask=false; ShowOriginal=false;
   ZoomScale=1.0; PanX=0; PanY=0; PreviewImage=photo.Image; _currentFile=photo.FilePath;
@@ -241,6 +242,23 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   IsBusy=true;
   try
   {
+   var selected=Photos.Where(p=>p.IsRetouchSelected).ToArray();
+   if(selected.Length>0)
+   {
+    var folderDialog=new OpenFolderDialog{Title="Выберите папку для экспорта фотографий"};
+    if(folderDialog.ShowDialog()!=true)return;
+    Status="Экспорт выбранных фотографий…";
+    var exported=0;
+    foreach(var photo in selected)
+    {
+     var outputPath=Path.Combine(folderDialog.FolderName,Path.GetFileNameWithoutExtension(photo.FilePath)+"_HumanPro.jpg");
+     var encoder=new JpegBitmapEncoder{QualityLevel=95}; encoder.Frames.Add(BitmapFrame.Create(photo.Image));
+     await Task.Run(()=>{using var stream=File.Create(outputPath);encoder.Save(stream);});
+     exported++;
+    }
+    Status=$"Экспортировано фотографий: {exported}. Папка: {folderDialog.FolderName}";
+    return;
+   }
    var image=PreviewImage;
    if(image is null)return;
    var defaultName=string.IsNullOrWhiteSpace(_currentFile)
@@ -271,7 +289,10 @@ internal sealed class PhotoEntry : INotifyPropertyChanged
  public PhotoEntry(string filePath, BitmapSource image, BitmapSource thumbnail)
  { FilePath=filePath; OriginalImage=image; _image=image; _thumbnail=thumbnail; }
  public string FilePath { get; }
- public string FileName => Path.GetFileName(FilePath);\n public double RetouchStrengthPercent { get; set; }=50;\n private bool _isRetouched;\n public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }
+ public string FileName => Path.GetFileName(FilePath);
+ public double RetouchStrengthPercent { get; set; }=50;
+ private bool _isRetouched;
+ public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }\n public double RetouchStrengthPercent { get; set; }=50;\n private bool _isRetouched;\n public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }
  public BitmapSource OriginalImage { get; }
  public BitmapSource Image { get=>_image; set { if(ReferenceEquals(_image,value))return; _image=value; OnPropertyChanged(); } }
  public BitmapSource Thumbnail { get=>_thumbnail; set { if(ReferenceEquals(_thumbnail,value))return; _thumbnail=value; OnPropertyChanged(); } }

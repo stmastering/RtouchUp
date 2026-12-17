@@ -38,6 +38,15 @@ public partial class MainWindow:Window
  {
   if(sender is System.Windows.Controls.ListBox list && list.SelectedItem is not null) list.ScrollIntoView(list.SelectedItem);
  }
+ private void PhotoThumbnail_PreviewMouseLeftButtonDown(object sender,MouseButtonEventArgs e)
+ {
+  if((Keyboard.Modifiers & ModifierKeys.Control)==0)return;
+  if(sender is FrameworkElement { DataContext: PhotoEntry photo })
+  {
+   photo.IsRetouchSelected=!photo.IsRetouchSelected;
+   e.Handled=true;
+  }
+ }
  private void ClosePhoto_Click(object sender,RoutedEventArgs e)
  {
   if(sender is FrameworkElement { DataContext: PhotoEntry photo } && DataContext is MainViewModel vm) vm.ClosePhoto(photo);

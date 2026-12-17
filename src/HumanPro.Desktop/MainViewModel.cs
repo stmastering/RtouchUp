@@ -42,7 +42,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private PhotoEntry? _selectedPhoto;
  public PhotoEntry? SelectedPhoto { get=>_selectedPhoto; set { if(ReferenceEquals(_selectedPhoto,value))return; _selectedPhoto=value; OnPropertyChanged(); if(value is not null) ActivatePhoto(value); } }
  private bool _isBusy;
- private double _retouchStrengthPercent=60;
+ private double _retouchStrengthPercent=70;
  public double RetouchStrengthPercent { get=>_retouchStrengthPercent; set { var next=Math.Clamp(value,0,100); if(Math.Abs(_retouchStrengthPercent-next)<0.001)return; _retouchStrengthPercent=next; if(SelectedPhoto is { } current) current.RetouchStrengthPercent=next; OnPropertyChanged(); OnPropertyChanged(nameof(RetouchStrengthLabel)); OnPropertyChanged(nameof(RetouchStrengthOpacity)); } }
  public string RetouchStrengthLabel=>$"Сила ретуши: {RetouchStrengthPercent:0}%";
  public double RetouchStrengthOpacity=>RetouchStrengthPercent/100.0;
@@ -122,7 +122,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var bgra=new byte[checked(stride*converted.PixelHeight)];
    converted.CopyPixels(bgra,stride,0);
    var strengthPercent=RetouchStrengthPercent;
-   const int requestedPasses=4;
+   const int requestedPasses=5;
    Status="Обнаружение лиц, построение маски и ретушь ABPN…";
    var processed=await Task.Run(() =>
    {
@@ -290,7 +290,7 @@ internal sealed class PhotoEntry : INotifyPropertyChanged
  { FilePath=filePath; OriginalImage=image; _image=image; _thumbnail=thumbnail; }
  public string FilePath { get; }
  public string FileName => Path.GetFileName(FilePath);
- public double RetouchStrengthPercent { get; set; }=60;
+ public double RetouchStrengthPercent { get; set; }=70;
  private bool _isRetouched;
  public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }
  public BitmapSource OriginalImage { get; }

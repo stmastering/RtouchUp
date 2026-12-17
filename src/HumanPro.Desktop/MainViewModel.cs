@@ -45,7 +45,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
  private double _retouchStrengthPercent=60;
  public double RetouchStrengthPercent { get=>_retouchStrengthPercent; set { var next=Math.Clamp(value,0,100); if(Math.Abs(_retouchStrengthPercent-next)<0.001)return; _retouchStrengthPercent=next; if(SelectedPhoto is { } current) current.RetouchStrengthPercent=next; OnPropertyChanged(); OnPropertyChanged(nameof(RetouchStrengthLabel)); OnPropertyChanged(nameof(RetouchStrengthOpacity)); } }
  public string RetouchStrengthLabel=>$"Сила ретуши: {RetouchStrengthPercent:0}%";
- public double RetouchStrengthOpacity=>1.0;
+ public double RetouchStrengthOpacity=>RetouchStrengthPercent/100.0;
  public BitmapSource? OriginalDisplayImage=>_originalImage??PreviewImage;
  public Brush BeforeAfterButtonBackground=>ShowOriginal?new SolidColorBrush(Color.FromRgb(52,58,67)):new SolidColorBrush(Color.FromRgb(242,140,40));
  public MainViewModel(IImageProcessor processor)
@@ -122,7 +122,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    var bgra=new byte[checked(stride*converted.PixelHeight)];
    converted.CopyPixels(bgra,stride,0);
    var strengthPercent=RetouchStrengthPercent;
-   var requestedPasses=(int)Math.Floor(strengthPercent/100.0*6.0);
+   const int requestedPasses=4;
    Status="Обнаружение лиц, построение маски и ретушь ABPN…";
    var processed=await Task.Run(() =>
    {

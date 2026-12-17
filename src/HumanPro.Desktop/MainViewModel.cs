@@ -292,7 +292,7 @@ internal sealed class PhotoEntry : INotifyPropertyChanged
  public string FileName => Path.GetFileName(FilePath);
  public double RetouchStrengthPercent { get; set; }=50;
  private bool _isRetouched;
- public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }\n public double RetouchStrengthPercent { get; set; }=50;\n private bool _isRetouched;\n public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }
+ public bool IsRetouched { get=>_isRetouched; set { if(_isRetouched==value)return; _isRetouched=value; OnPropertyChanged(); } }
  public BitmapSource OriginalImage { get; }
  public BitmapSource Image { get=>_image; set { if(ReferenceEquals(_image,value))return; _image=value; OnPropertyChanged(); } }
  public BitmapSource Thumbnail { get=>_thumbnail; set { if(ReferenceEquals(_thumbnail,value))return; _thumbnail=value; OnPropertyChanged(); } }

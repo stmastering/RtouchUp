@@ -1,5 +1,33 @@
 <Window AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop" x:Class="HumanPro.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="HumanPro" Height="820" Width="1320" MinHeight="560" MinWidth="900" Background="{StaticResource WindowBrush}" Foreground="#E9EDF2">
  <Window.Resources>
+  <Style TargetType="{x:Type ScrollBar}">
+   <Setter Property="Width" Value="7"/>
+   <Setter Property="Height" Value="7"/>
+   <Setter Property="Background" Value="#252A31"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="{x:Type ScrollBar}">
+      <Border Background="{TemplateBinding Background}" CornerRadius="3.5">
+       <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="{TemplateBinding Orientation}">
+        <Track.Thumb>
+         <Thumb>
+          <Thumb.Template>
+           <ControlTemplate TargetType="{x:Type Thumb}">
+            <Border x:Name="ThumbSurface" Background="#4A515B" CornerRadius="3.5" Margin="0,1"/>
+            <ControlTemplate.Triggers>
+             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThumbSurface" Property="Background" Value="#687381"/></Trigger>
+             <Trigger Property="IsDragging" Value="True"><Setter TargetName="ThumbSurface" Property="Background" Value="#8793A1"/></Trigger>
+            </ControlTemplate.Triggers>
+           </ControlTemplate>
+          </Thumb.Template>
+         </Thumb>
+        </Track.Thumb>
+       </Track>
+      </Border>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
   <Style TargetType="{x:Type Button}">
    <Setter Property="Background" Value="#343A43"/>
    <Setter Property="Foreground" Value="#F2F4F7"/>
@@ -45,7 +73,7 @@
      <CheckBox DockPanel.Dock="Right" Content="Выделить всё" IsThreeState="False" IsChecked="{Binding IsAllPhotosSelected, Mode=TwoWay}" Foreground="#D5DCE5" VerticalAlignment="Center" Margin="0,0,4,0"/>
      <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="ФОТОЛЕНТА" FontWeight="Bold" Foreground="#8E9AA8"/><TextBlock Text="{Binding SelectedPhotoCount}" FontWeight="Bold" Foreground="#F28C28" Margin="8,0,0,0"/></StackPanel>
     </DockPanel>
-     <ListBox x:Name="PhotoStripList" SelectionChanged="PhotoStrip_SelectionChanged" ItemsSource="{Binding Photos}" SelectedItem="{Binding SelectedPhoto, Mode=TwoWay}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" SelectionMode="Extended">
+     <ListBox x:Name="PhotoStripList" SelectionChanged="PhotoStrip_SelectionChanged" ItemsSource="{Binding Photos}" SelectedItem="{Binding SelectedPhoto, Mode=TwoWay}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="PhotoStrip_PreviewMouseWheel" SelectionMode="Extended">
       <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
       <ListBox.ItemTemplate><DataTemplate><StackPanel Width="112"><Grid Width="104" Height="82" PreviewMouseLeftButtonDown="PhotoThumbnail_PreviewMouseLeftButtonDown"><Image Source="{Binding Thumbnail}" Stretch="Uniform"/><CheckBox IsChecked="{Binding IsRetouchSelected, Mode=TwoWay}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="3" ToolTip="Выбрать для AI +"/><Button Content="×" Width="22" Height="22" Padding="0" FontSize="16" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Click="ClosePhoto_Click" ToolTip="Закрыть фотографию"/></Grid><TextBlock Text="{Binding FileName}" Foreground="#D5DCE5" FontSize="11" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Margin="0,5,0,0" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
      </ListBox>

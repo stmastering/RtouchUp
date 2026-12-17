@@ -117,7 +117,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
   if(image is null)return;
   IsBusy=true;
   if(photo is not null){photo.IsProcessing=true;photo.ProcessingCompleted=false;photo.ProcessingProgress=2;}
-  var passProgress=new Progress<int>(value=>{if(photo is not null)photo.ProcessingProgress=value;});
+  IProgress<int> passProgress=new Progress<int>(value=>{if(photo is not null)photo.ProcessingProgress=value;});
   try
   {
    var detectorPath=_modelManager.GetModelPath(ModelManager.UltraFaceRfb320);

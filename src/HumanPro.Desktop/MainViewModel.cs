@@ -134,7 +134,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
    _undoStack.Push(image); ShowOriginal=false; ShowMask=false; PreviewImage=bitmap;
    if(SelectedPhoto is { } photo){photo.Image=bitmap;photo.MaskImage=maskBitmap;photo.Thumbnail=CreateThumbnail(bitmap);}
    ((AsyncRelayCommand)UndoCommand).NotifyCanExecuteChanged();
-   Status=$"Ретушь завершена. Наложение: {RetouchStrengthPercent:0}%. AI-проходов: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
+   Status=$"Ретушь завершена. Наложение: {strengthPercent:0}%. AI-проходов: {processed.Passes}. Пикселей маски: {processed.FacePixels:N0}.";
   }
   catch(Exception ex){Status=$"Автосглаживание не выполнено: {ex.Message}";}
   finally{IsBusy=false;((AsyncRelayCommand)AutoSkinSmoothingCommand).NotifyCanExecuteChanged();}

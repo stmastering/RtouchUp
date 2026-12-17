@@ -192,7 +192,7 @@ internal sealed class MainViewModel:INotifyPropertyChanged
     {
      Status=$"Добавление {Path.GetFileName(file)}…";
      var entry=await Task.Run(()=>LoadPhoto(file));
-     entry.PropertyChanged+=OnPhotoSelectionChanged; Photos.Add(entry); added++;
+     entry.PropertyChanged+=OnPhotoSelectionChanged; Photos.Add(entry); OnPropertyChanged(nameof(IsAllPhotosSelected)); OnPropertyChanged(nameof(SelectedPhotoCount)); added++;
      SelectedPhoto=entry;
     }
     catch(Exception ex){Status=$"Не удалось открыть {Path.GetFileName(file)}: {ex.Message}";}
